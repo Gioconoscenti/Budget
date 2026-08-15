@@ -1729,7 +1729,10 @@ function setYear(y) {
   applyFilters();
 }
 
-// Riporta tutti i filtri globali (periodo, conto, acquirente, fonte) all'impostazione di avvio
+// Riporta tutti i filtri (periodo, conto/acquirente/fonte globali, e quelli della
+// tabella Transazioni) all'impostazione di avvio. Questi ultimi vanno inclusi perché
+// filteredTx è condiviso da tutte le sezioni: un filtro per categoria lasciato attivo
+// in Transazioni (es. dal drill-down) restringe silenziosamente anche i grafici altrove.
 function resetFilters() {
   period = 'thisyear'; yearF = ''; monthF = '';
   _resetMonths();
@@ -1743,6 +1746,9 @@ function resetFilters() {
   if (cntSel) cntSel.value = '';
   const srcSel = document.getElementById('g-src-sel');
   if (srcSel) srcSel.value = '';
+
+  ['tipo-f','cat-f','cnt-f','src-f'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['tx-q','date-from','date-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 
   setAcquirente('');
 }

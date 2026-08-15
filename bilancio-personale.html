@@ -11,7 +11,7 @@
 :root {
   --bg:#07080f; --s1:#0e0f1a; --s2:#151624; --border:#1f2035; --border2:#2a2b45;
   --acc:#5b6af5; --acc2:#00c896; --red:#f0485a; --gold:#f5b731;
-  --text:#dde1f0; --muted:#565870; --muted2:#8589a8;
+  --text:#dde1f0; --muted:#7a7d9c; --muted2:#8589a8;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;}
@@ -37,13 +37,30 @@ nav{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--
 .dot.off{background:var(--muted);box-shadow:none;animation:none;}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
+/* NAV: collassabile — solo su desktop, dove la sidebar fissa è a schermo e ha senso guadagnare spazio orizzontale */
+@media(min-width:1195px){
+  nav{transition:width .18s ease;}
+  .nav-collapse-btn{position:absolute;top:16px;right:14px;width:22px;height:22px;border-radius:6px;background:var(--s2);border:1px solid var(--border2);color:var(--muted2);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1;}
+  .nav-collapse-btn:hover{color:var(--text);border-color:var(--acc);}
+  .nav-collapsed nav{width:64px;}
+  .nav-collapsed .nav-logo{padding-bottom:40px;}
+  .nav-collapsed .nav-logo h1,.nav-collapsed .nav-logo p{display:none;}
+  .nav-collapsed .nav-collapse-btn{right:21px;}
+  .nav-collapsed .nav-lbl{display:none;}
+  .nav-collapsed .nav-section{padding:0 8px;}
+  .nav-collapsed .nav-btn{justify-content:center;padding:10px 0;gap:0;}
+  .nav-collapsed .nav-btn .lbl{display:none;}
+  .nav-collapsed .nav-foot{padding:16px 8px;display:flex;justify-content:center;}
+  .nav-collapsed .status-pill span{display:none;}
+}
+
 /* SYNC BADGE */
 .sync-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.25);color:var(--acc2);font-size:9px;letter-spacing:.8px;padding:3px 9px;border-radius:50px;}
 .sync-badge.warn{background:rgba(245,183,49,.08);border-color:rgba(245,183,49,.3);color:var(--gold);}
 .sync-badge.err{background:rgba(240,72,90,.08);border-color:rgba(240,72,90,.3);color:var(--red);}
 
 /* MAIN */
-main{flex:1;padding:36px 32px;overflow-x:hidden;}
+main{flex:1;padding:36px 32px;overflow-x:hidden;max-width:1800px;}
 .topbar{display:flex;flex-direction:column;gap:12px;margin-bottom:28px;}
 .topbar-row1{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
 .topbar h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.5px;}
@@ -58,6 +75,7 @@ select.fb{appearance:none;padding-right:22px;background-image:url("data:image/sv
 
 /* KPI */
 .krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px;}
 .kpi{background:var(--s1);border:1px solid var(--border);border-radius:13px;padding:20px 22px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
 .kpi:hover{border-color:var(--border2);transform:translateY(-1px);}
 .kpi-top{display:flex;justify-content:space-between;align-items:flex-start;}
@@ -95,6 +113,8 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 .sbox{background:var(--s2);border:1px solid var(--border2);color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:7px 13px;border-radius:8px;outline:none;width:200px;transition:border-color .2s;}
 .sbox:focus{border-color:var(--acc);}
 .sbox::placeholder{color:var(--muted);}
+.sbox[type=number]::-webkit-inner-spin-button,.sbox[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+.sbox[type=number]{-moz-appearance:textfield;}
 
 /* PAGINATION */
 .pag{display:flex;gap:5px;justify-content:center;padding:14px 0 2px;flex-wrap:wrap;}
@@ -123,6 +143,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 .btn:hover{opacity:.85;transform:translateY(-1px);}
 .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--muted2);}
 .btn.ghost:hover{border-color:var(--acc);color:var(--acc);}
+.nav-btn:focus-visible,.btn:focus-visible,.fb:focus-visible,.pg:focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
 .btn.danger{background:rgba(240,72,90,.15);border:1px solid rgba(240,72,90,.3);color:var(--red);}
 .btn.danger:hover{background:var(--red);color:#fff;}
 .btn.sm{padding:5px 10px;font-size:8.5px;}
@@ -183,13 +204,15 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 .src-json{background:rgba(133,137,168,.08);color:var(--muted2);border:1px solid var(--border2);}
 
 /* ── TABLET + MOBILE: nascondi sidebar ──────────────────────── */
-@media(max-width:1024px){
+/* Soglia 1194px per coprire anche l'iPad Pro in landscape (1194px CSS), che
+   altrimenti riceveva la sidebar desktop fissa pensata per mouse. */
+@media(max-width:1194px){
   nav{display:none;}
   .shell{flex-direction:column;}
   main{padding:24px 20px 72px;}
 }
-/* ── TABLET (501 – 1024 px): bottom nav ─────────────────────── */
-@media(min-width:501px) and (max-width:1024px){
+/* ── TABLET (501 – 1194 px): bottom nav ─────────────────────── */
+@media(min-width:501px) and (max-width:1194px){
   nav{display:flex !important;flex-direction:row;flex-wrap:nowrap;
       width:100%;position:fixed;bottom:0;left:0;top:auto;height:62px;
       padding:0;gap:0;border-right:none;border-top:1px solid var(--border);
@@ -212,6 +235,10 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
   .period-bar::-webkit-scrollbar{display:none;}
   .period-bar .fb{flex-shrink:0;white-space:nowrap;}
   .bank-grid{grid-template-columns:1fr 1fr;}
+  /* Target touch ≥44px: paginazione, bottoni piccoli, handle di resize colonna */
+  .pg{width:44px;height:44px;font-size:12px;}
+  .btn.sm{padding:12px 16px;font-size:11px;}
+  .col-resizer{width:18px;right:-9px;}
 }
 /* ── SMALL SCREENS (≤ 600 px): griglia singola colonna ──────── */
 @media(max-width:600px){
@@ -262,8 +289,19 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
     .kpi-val { font-size:20px !important; }
     /* Tabelle scrollabili */
     .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-    #sec-transazioni table { min-width:520px; font-size:8px; }
-    #sec-transazioni th, #sec-transazioni td { padding:5px 6px; }
+    /* Transazioni: da tabella a lista di card — su schermi stretti lo scroll
+       orizzontale + colonne nascoste rendevano illeggibili descrizione/importo insieme */
+    #sec-transazioni .tbl-wrap { overflow-x:visible; }
+    #sec-transazioni table { min-width:0; width:100%; table-layout:auto; font-size:12px; }
+    #sec-transazioni thead { display:none; }
+    #sec-transazioni tbody { display:block; }
+    #sec-transazioni tbody tr { display:block; border:1px solid var(--border2); border-radius:10px; padding:4px 12px; margin-bottom:8px; background:var(--s2); }
+    /* Riga banner "N nuove da approvare" e riga vuota "Nessuna transazione trovata": un unico td con colspan, niente look da card */
+    #sec-transazioni tbody tr:has(td[colspan]) { border:none; background:none; padding:0; margin-bottom:6px; }
+    #sec-transazioni tbody td { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); white-space:normal; max-width:none; }
+    #sec-transazioni tbody tr:has(td[colspan]) td { display:table-cell; border-bottom:none; }
+    #sec-transazioni tbody td:last-child { border-bottom:none; justify-content:flex-end; }
+    #sec-transazioni tbody td[data-label]::before { content:attr(data-label); font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; flex-shrink:0; }
     #ce-table { min-width:400px; font-size:8px; }
     #ce-table th, #ce-table td { padding:5px 6px; }
     #inv-table { min-width:500px; font-size:8px; }
@@ -280,9 +318,6 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
     /* Bottoni */
     .btn { font-size:9px; padding:6px 10px; }
     .btn.sm { font-size:8px; padding:4px 8px; }
-    /* Nasconde colonne meno importanti nelle tabelle */
-    #sec-transazioni td:nth-child(5),
-    #sec-transazioni th:nth-child(5) { display:none; }
   }
 
   /* ── RIGHE IN ATTESA DI APPROVAZIONE ─────────────────────── */
@@ -327,6 +362,8 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
     background:transparent; touch-action:none;
   }
   .col-resizer:hover, .col-resizer.active { background:var(--acc); opacity:.5; }
+  /* Su touch non esiste hover: senza questo l'handle di resize è invisibile finché non lo si trascina per caso */
+  @media (hover:none) { .col-resizer { background:var(--border2); opacity:.5; } }
 
     .ce-kpi-value { font-size: 13px; }
     #sec-conto .stat-grid { grid-template-columns: 1fr; }
@@ -387,24 +424,25 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 <div class="shell" id="app" style="display:none">
 <nav>
   <div class="nav-logo">
+    <button class="nav-collapse-btn" id="nav-collapse-btn" onclick="toggleNavCollapse()" title="Comprimi sidebar">‹</button>
     <h1>Bilancio<br>Personale</h1>
     <p>DASHBOARD</p>
   </div>
   <div class="nav-section">
     <div class="nav-lbl">ANALISI</div>
-    <button class="nav-btn active" onclick="go('overview',this)"><span class="ico">◈</span>Panoramica</button>
-    <button class="nav-btn" onclick="go('flussi',this)"><span class="ico">⇅</span>Flussi</button>
-    <button class="nav-btn" onclick="go('categorie',this)"><span class="ico">◎</span>Categorie</button>
-    <button class="nav-btn" onclick="go('transazioni',this)"><span class="ico">≡</span>Transazioni</button>
-    <button class="nav-btn" onclick="go('conto',this)"><span class="ico">📊</span>Conto Economico</button>
-    <button class="nav-btn" onclick="go('investimenti',this)"><span class="ico">◆</span>Investimenti</button>
+    <button class="nav-btn active" onclick="go('overview',this)" title="Panoramica"><span class="ico">◈</span><span class="lbl">Panoramica</span></button>
+    <button class="nav-btn" onclick="go('flussi',this)" title="Flussi"><span class="ico">⇅</span><span class="lbl">Flussi</span></button>
+    <button class="nav-btn" onclick="go('categorie',this)" title="Categorie"><span class="ico">◎</span><span class="lbl">Categorie</span></button>
+    <button class="nav-btn" onclick="go('transazioni',this)" title="Transazioni"><span class="ico">≡</span><span class="lbl">Transazioni</span></button>
+    <button class="nav-btn" onclick="go('conto',this)" title="Conto Economico"><span class="ico">▤</span><span class="lbl">Conto Economico</span></button>
+    <button class="nav-btn" onclick="go('investimenti',this)" title="Investimenti"><span class="ico">◆</span><span class="lbl">Investimenti</span></button>
   </div>
   <div class="nav-sep"></div>
   <div class="nav-section">
     <div class="nav-lbl">DATI</div>
-    <button class="nav-btn" onclick="go('banche',this)" id="nav-banche"><span class="ico">🔗</span>Banche</button>
-    <button class="nav-btn" onclick="go('importa',this)"><span class="ico">↓</span>Importa CSV</button>
-    <button class="nav-btn" onclick="go('regole',this)"><span class="ico">⚙</span>Regole</button>
+    <button class="nav-btn" onclick="go('banche',this)" id="nav-banche" title="Banche"><span class="ico">◫</span><span class="lbl">Banche</span></button>
+    <button class="nav-btn" onclick="go('importa',this)" title="Importa CSV"><span class="ico">↓</span><span class="lbl">Importa CSV</span></button>
+    <button class="nav-btn" onclick="go('regole',this)" title="Regole"><span class="ico">⚙</span><span class="lbl">Regole</span></button>
   </div>
   <div class="nav-foot">
     <div class="status-pill"><div class="dot" id="status-dot"></div><span id="stxt">—</span></div>
@@ -444,6 +482,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
         <button class="btn ghost sm acq-btn" id="acq-ale" onclick="setAcquirente('alessandra')" style="font-size:9px;padding:4px 10px">Alessandra</button>
       </div>
       <select class="fb" id="g-src-sel" onchange="setGlobal('sourceG',this.value)"><option value="">Tutte le fonti</option></select>
+      <button class="btn ghost sm" onclick="resetFilters()" title="Torna ai filtri di avvio (Quest'anno, tutti i conti/acquirenti/fonti)" style="font-size:9px;padding:6px 12px">↺ Reset filtri</button>
     </div>
   </div>
 
@@ -527,7 +566,6 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <div class="card"><div class="card-ttl">Saldo netto mensile</div><div class="card-sub">Differenza entrate − uscite</div><div class="cw"><canvas id="ch-net"></canvas></div></div>
       <div class="card"><div class="card-ttl">Andamento cumulativo</div><div class="card-sub">Saldo nel tempo</div><div class="cw"><canvas id="ch-line2"></canvas></div></div>
     </div>
-    <div class="card"><div class="card-ttl">Per conto</div><div class="card-sub">Entrate e uscite per conto bancario</div><div class="cw"><canvas id="ch-conto"></canvas></div></div>
   </div>
 
   <!-- ── CATEGORIE ──────────────────────────────────────────── -->
@@ -537,22 +575,19 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <button class="btn ghost sm" id="agg-mese" onclick="setAggCat('mese')" style="font-size:9px;padding:4px 10px">Mese</button>
       <button class="btn sm"       id="agg-trim" onclick="setAggCat('trim')" style="font-size:9px;padding:4px 10px;background:var(--acc)">Trimestre</button>
       <button class="btn ghost sm" id="agg-anno" onclick="setAggCat('anno')" style="font-size:9px;padding:4px 10px">Anno</button>
-      <span style="font-size:9px;color:var(--muted);margin-left:8px">Budget:</span>
-      <input type="number" id="pct-nec" value="50" min="0" max="100" class="sbox" style="width:50px" oninput="renderCategorie()">
+      <span style="font-size:9px;color:var(--muted)" title="Il budget di ogni categoria è calcolato dinamicamente come % delle entrate del periodo selezionato, non come importo fisso">Budget (% entrate del periodo):</span>
+      <input type="number" id="pct-nec" value="50" min="0" max="100" class="sbox" style="width:56px;padding:7px 8px;text-align:center" oninput="renderCategorie()">
       <span style="font-size:9px;color:var(--muted)">% Necessità</span>
-      <input type="number" id="pct-lib" value="30" min="0" max="100" class="sbox" style="width:50px" oninput="renderCategorie()">
+      <input type="number" id="pct-lib" value="30" min="0" max="100" class="sbox" style="width:56px;padding:7px 8px;text-align:center" oninput="renderCategorie()">
       <span style="font-size:9px;color:var(--muted)">% Tempo libero</span>
+      <span style="font-size:9px;color:var(--muted2)" title="Quota implicita: 100% − % Necessità − % Tempo libero">→ <span id="pct-sav">20</span>% Risparmio</span>
     </div>
+    <div class="card" style="margin-bottom:16px"><div class="card-ttl">Budget del periodo</div><div class="card-sub">% del budget dinamico già speso, sui filtri correnti</div><div id="budget-progress"></div></div>
     <div class="g2">
       <div class="card"><div class="card-ttl">Necessità</div><div class="card-sub">Budget vs Spesa nel tempo</div><div style="height:300px"><canvas id="ch-nec-time"></canvas></div></div>
       <div class="card"><div class="card-ttl">Tempo Libero</div><div class="card-sub">Budget vs Spesa nel tempo</div><div style="height:300px"><canvas id="ch-lib-time"></canvas></div></div>
     </div>
-    <div class="g2" style="margin-top:16px">
-      <div class="card"><div class="card-ttl">Uscite per tipologia</div><div class="card-sub">Importo totale</div><div style="height:300px"><canvas id="ch-cat-bar"></canvas></div></div>
-      <div class="card"><div class="card-ttl">Quota %</div><div class="card-sub">Peso relativo</div><div style="height:300px"><canvas id="ch-cat-pie"></canvas></div></div>
-    </div>
-    <div class="card" style="margin-top:16px"><div class="card-ttl">Dettaglio categorie</div><div class="card-sub">Tutte le voci per importo</div><div id="cat-detail"></div></div>
-    <div class="card" style="margin-top:16px"><div class="card-ttl">Analisi budget</div><div class="card-sub">Confronto budget vs spesa effettiva per categoria</div><div id="budget-detail"></div></div>
+    <div class="card" style="margin-top:16px"><div class="card-ttl">Dettaglio categorie</div><div class="card-sub">Tutte le voci per importo — clic su una riga per vedere le transazioni</div><div id="cat-detail"></div></div>
   </div>
 
   <!-- ── TRANSAZIONI ────────────────────────────────────────── -->
@@ -566,9 +601,6 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
           <select class="fb" id="cnt-f"  onchange="applyFilters()"><option value="">Tutti i conti</option></select>
           <select class="fb" id="src-f"  onchange="applyFilters()">
             <option value="">Tutte le fonti</option>
-            <option value="csv">CSV</option>
-            <option value="mediolanum">Mediolanum</option>
-            <option value="postepay">Postepay</option>
           </select>
           <input class="sbox" id="tx-q" type="text" placeholder="Cerca…" oninput="applyFilters()">
           <input class="sbox" id="date-from" type="date" style="width:130px" oninput="applyFilters()" title="Da data">
@@ -579,14 +611,14 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th onclick="sortBy('data')">DATA ↕</th>
-            <th onclick="sortBy('descrizione')">DESCRIZIONE ↕</th>
-            <th onclick="sortBy('tipologia')">TIPOLOGIA ↕</th>
-            <th onclick="sortBy('conto')">CONTO ↕</th>
-            <th onclick="sortBy('acquirente')">ACQUIRENTE ↕</th>
-            <th onclick="sortBy('budget')">BUDGET ↕</th>
-            <th onclick="sortBy('tipo')">TIPO ↕</th>
-            <th onclick="sortBy('importo')" style="text-align:right">IMPORTO ↕</th>
+            <th id="th-data" data-label="DATA" onclick="sortBy('data')">DATA ↕</th>
+            <th id="th-descrizione" data-label="DESCRIZIONE" onclick="sortBy('descrizione')">DESCRIZIONE ↕</th>
+            <th id="th-tipologia" data-label="TIPOLOGIA" onclick="sortBy('tipologia')">TIPOLOGIA ↕</th>
+            <th id="th-conto" data-label="CONTO" onclick="sortBy('conto')">CONTO ↕</th>
+            <th id="th-acquirente" data-label="ACQUIRENTE" onclick="sortBy('acquirente')">ACQUIRENTE ↕</th>
+            <th id="th-budget" data-label="BUDGET" onclick="sortBy('budget')">BUDGET ↕</th>
+            <th id="th-tipo" data-label="TIPO" onclick="sortBy('tipo')">TIPO ↕</th>
+            <th id="th-importo" data-label="IMPORTO" onclick="sortBy('importo')" style="text-align:right">IMPORTO ↕</th>
             <th></th>
           </tr></thead>
           <tbody id="tx-body"></tbody>
@@ -771,8 +803,6 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
         <button class="btn" onclick="exportAllCSV()">↓ Esporta CSV</button>
         <button class="btn sm" style="background:var(--acc2);color:#07080f" onclick="exportForSheets()">↓ Esporta per Google Sheets</button>
         <button class="btn ghost sm" onclick="uploadToSheets()">↑ Carica tutto su GS</button>
-        <button class="btn ghost sm" onclick="clearApiTx()">✕ Rimuovi API</button>
-        <button class="btn ghost sm" onclick="clearCsvTx()">✕ Rimuovi CSV</button>
       </div>
     </div>
 
@@ -893,7 +923,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 
 <!-- ── MODAL SETUP GOOGLE SHEETS ─────────────────────────────── -->
 <div class="modal-bg" id="modal-gs-setup" onclick="closeModalBg(event,'modal-gs-setup')">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Setup Google Sheets Backend">
     <div class="modal-ttl">Setup Google Sheets Backend <button class="modal-close" onclick="closeModal('modal-gs-setup')">✕</button></div>
     <p><strong>STEP 1</strong> — Crea un nuovo Google Sheet su <strong>sheets.google.com</strong>. I fogli vengono creati automaticamente.</p>
     <p><strong>STEP 2</strong> — Apri <strong>Estensioni → Apps Script</strong>, incolla il contenuto di <code>Code.gs</code> e salva.</p>
@@ -910,7 +940,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 
 <!-- ── MODAL SETUP GUIDE ──────────────────────────────────────── -->
 <div class="modal-bg" id="modal-setup" onclick="closeModalBg(event,'modal-setup')">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Setup Cloudflare Worker + Enable Banking">
     <div class="modal-ttl">Setup Cloudflare Worker + Enable Banking <button class="modal-close" onclick="closeModal('modal-setup')">✕</button></div>
     <p><strong>STEP 1</strong> — Vai su <strong>enablebanking.com</strong> → crea account → <em>Applications → Create → Personal</em>.<br>Scarica la chiave RSA privata e copia il tuo <strong>Application ID</strong>.</p>
     <p><strong>STEP 2</strong> — Deploy Cloudflare Worker (usa i file <code>worker.js</code> + <code>wrangler.toml</code> inclusi nel pacchetto):</p>
@@ -932,7 +962,7 @@ wrangler deploy
 
 <!-- ── MODAL MODIFICA TRANSAZIONE ───────────────────────────── -->
 <div class="modal-bg" id="modal-tx" onclick="closeModalBg(event,'modal-tx')">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Modifica transazione">
     <div class="modal-ttl">Modifica transazione <button class="modal-close" onclick="closeModal('modal-tx')">✕</button></div>
     <div id="modal-tx-info" style="font-size:11px;color:var(--muted2);background:var(--s2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;margin-bottom:14px;line-height:1.8"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -959,7 +989,7 @@ wrangler deploy
           <option value="Banca - Titoli">Banca - Titoli</option>
           <option value="Bollette - Acqua">Bollette - Acqua</option>
           <option value="Bollette - Altro">Bollette - Altro</option>
-          <option value="Bollette - Elettricità">Bollette - Elettricitàoption>
+          <option value="Bollette - Elettricità">Bollette - Elettricità</option>
           <option value="Bollette - Gas">Bollette - Gas</option>
           <option value="Bollette - Internet">Bollette - Internet</option>
           <option value="Bollette - Rifiuti">Bollette - Rifiuti</option>
@@ -1037,9 +1067,13 @@ const CSV_RULES = {"ACCREDITO CASHBACK SCONTIPOSTE ACCREDITO CASHBACK SCONTIPOST
 
 // userExpRules/userIncRules/userBudRules dichiarati dopo EXPENSE_RULES
 
-function saveExpRules() { localStorage.setItem('bp_exp_rules', JSON.stringify(userExpRules)); gsCall('saveRules',{tipo:'expense',rules:userExpRules}).catch(()=>{}); }
-function saveIncRules() { localStorage.setItem('bp_inc_rules', JSON.stringify(userIncRules)); gsCall('saveRules',{tipo:'income',rules:userIncRules}).catch(()=>{}); }
-function saveBudRules() { localStorage.setItem('bp_bud_rules', JSON.stringify(userBudRules)); gsCall('saveBudRules',{rules:userBudRules}).catch(()=>{}); }
+function reportGsError(res, e) {
+  const msg = e ? e.message : (res && res.error);
+  if (msg) toast('Errore sync regole su GS: ' + msg, 'ko');
+}
+function saveExpRules() { localStorage.setItem('bp_exp_rules', JSON.stringify(userExpRules)); gsCall('saveRules',{tipo:'expense',rules:userExpRules}).then(res=>reportGsError(res)).catch(e=>reportGsError(null,e)); }
+function saveIncRules() { localStorage.setItem('bp_inc_rules', JSON.stringify(userIncRules)); gsCall('saveRules',{tipo:'income',rules:userIncRules}).then(res=>reportGsError(res)).catch(e=>reportGsError(null,e)); }
+function saveBudRules() { localStorage.setItem('bp_bud_rules', JSON.stringify(userBudRules)); gsCall('saveBudRules',{rules:userBudRules}).then(res=>reportGsError(res)).catch(e=>reportGsError(null,e)); }
 
 // Sostituzione di autoCateg e getBudget con versioni che usano le regole utente
 function autoCateg(desc, importo) {
@@ -1114,6 +1148,7 @@ function addKwRule() {
   const kw  = (document.getElementById('new-kw')?.value || '').toUpperCase().trim();
   const tip = document.getElementById('new-kw-tip')?.value;
   if (!kw || !tip) return;
+  unmarkDeleted(kw, kwTab === 'income' ? 'bp_inc_rules_deleted' : 'bp_exp_rules_deleted');
   if (kwTab === 'income') { userIncRules[kw] = tip; saveIncRules(); }
   else                    { userExpRules[kw] = tip; saveExpRules(); }
   document.getElementById('new-kw').value = '';
@@ -1127,6 +1162,7 @@ function editKwRule(kw, tip) {
 }
 
 function deleteKwRule(kw) {
+  markDeleted(kw, kwTab === 'income' ? 'bp_inc_rules_deleted' : 'bp_exp_rules_deleted');
   if (kwTab === 'income') { delete userIncRules[kw]; saveIncRules(); }
   else                    { delete userExpRules[kw]; saveExpRules(); }
   renderKwRules();
@@ -1148,32 +1184,11 @@ function renderBudRules() {
     </div>`).join('');
 }
 
-function addKwRule() {
-  const kw  = (document.getElementById('new-kw')?.value || '').toUpperCase().trim();
-  const tip = document.getElementById('new-kw-tip')?.value;
-  if (!kw || !tip) return;
-  userKwRules[kw] = tip;
-  saveKwRules();
-  document.getElementById('new-kw').value = '';
-  renderKwRules();
-  toast('✓ Regola aggiunta', 'ok');
-}
-
-function editKwRule(kw, tip) {
-  userKwRules[kw] = tip;
-  saveKwRules();
-}
-
-function deleteKwRule(kw) {
-  delete userKwRules[kw];
-  saveKwRules();
-  renderKwRules();
-}
-
 function addBudRule() {
   const tip = document.getElementById('new-bud-tip')?.value;
   const bud = document.getElementById('new-bud-val')?.value;
   if (!tip) return;
+  unmarkDeleted(tip, 'bp_bud_rules_deleted');
   userBudRules[tip] = bud;
   saveBudRules();
   renderBudRules();
@@ -1186,6 +1201,7 @@ function editBudRule(tip, bud) {
 }
 
 function deleteBudRule(tip) {
+  markDeleted(tip, 'bp_bud_rules_deleted');
   delete userBudRules[tip];
   saveBudRules();
   renderBudRules();
@@ -1253,12 +1269,27 @@ async function gsCall(action, payload) {
 async function gsFetch(action, payload) {
   if (!GS_URL) throw new Error('URL Google Sheets non configurato');
 
-  // Tutto via GET — Apps Script risponde con CORS corretto su GET
-  // Il payload va nell'URL; per righe singole è sempre < 2KB
-  let url = GS_URL + '?action=' + encodeURIComponent(action);
-  if (payload) url += '&payload=' + encodeURIComponent(JSON.stringify(payload));
+  const payloadStr = payload ? JSON.stringify(payload) : '';
+  const getUrl = GS_URL + '?action=' + encodeURIComponent(action) +
+    (payloadStr ? '&payload=' + encodeURIComponent(payloadStr) : '');
 
-  const res = await fetch(url, { redirect: 'follow' });
+  // Il backend Apps Script rifiuta (HTTP 400, a livello di infrastruttura Google,
+  // prima ancora di eseguire lo script) le richieste GET oltre ~11-12KB di URL.
+  // Sopra una soglia di sicurezza usiamo POST col payload nel body: niente limite
+  // di querystring. Content-Type text/plain per restare una richiesta CORS "semplice"
+  // (niente preflight OPTIONS, coerente col comportamento GET esistente).
+  let res;
+  if (getUrl.length > 8000) {
+    res = await fetch(GS_URL + '?action=' + encodeURIComponent(action), {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payloadStr
+    });
+  } else {
+    res = await fetch(getUrl, { redirect: 'follow' });
+  }
+
   if (!res.ok) throw new Error('GS HTTP ' + res.status);
   const text = await res.text();
   try { return JSON.parse(text); }
@@ -1321,6 +1352,12 @@ async function gsLoad() {
   }
 }
 
+// Identificatore stabile per transazione: generato una sola volta alla creazione
+// (import CSV, sync banca, caricamento da GS per righe legacy senza ID) e mai
+// rigenerato — permette di riconoscere in modo affidabile "questa esatta riga"
+// invece di confrontare data+importo+descrizione, che può essere ambiguo o instabile.
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
 function gsRowToInternal(r) {
   const imp     = parseFloat(String(r['Importo'] || '0').replace(',', '.')) || 0;
   const tipoRaw = (r['Tipo importo'] || '').toLowerCase();
@@ -1330,6 +1367,7 @@ function gsRowToInternal(r) {
   const parsedDate = parseD(rawDate);
   const dateStr = parsedDate ? fmtD(parsedDate) : rawDate;
   return {
+    id:          r['ID'] || genId(),
     data:        parsedDate || rawDate,
     dataStr:     dateStr,
     descrizione: r['Descrizione']  || '',
@@ -1358,6 +1396,7 @@ function toGsRow(r) {
     'Tipo importo':    r.tipo === 'entrata' ? 'Income' : 'Expense',
     'Budget':          r.budget       || '',
     'Fonte':           r.source       || 'csv',
+    'ID':              r.id           || '',
   };
 }
 
@@ -1422,6 +1461,26 @@ async function gsSync() {
 // ═══════════════════════════════════════════════════════════════
 //  NAVIGAZIONE
 // ═══════════════════════════════════════════════════════════════
+function toggleNavCollapse() {
+  const collapsed = document.body.classList.toggle('nav-collapsed');
+  localStorage.setItem('bp_nav_collapsed', collapsed ? '1' : '0');
+  const btn = document.getElementById('nav-collapse-btn');
+  if (btn) { btn.textContent = collapsed ? '›' : '‹'; btn.title = collapsed ? 'Espandi sidebar' : 'Comprimi sidebar'; }
+}
+function restoreNavCollapse() {
+  if (localStorage.getItem('bp_nav_collapsed') === '1') {
+    document.body.classList.add('nav-collapsed');
+    const btn = document.getElementById('nav-collapse-btn');
+    if (btn) { btn.textContent = '›'; btn.title = 'Espandi sidebar'; }
+  }
+}
+
+function goToTxCategoria(categoria) {
+  const catSel = document.getElementById('cat-f');
+  if (catSel) catSel.value = categoria;
+  const navBtn = document.querySelector('.nav-btn[onclick*="go(\'transazioni\'"]');
+  if (navBtn) go('transazioni', navBtn);
+}
 function go(id, btn) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1540,6 +1599,10 @@ function fillDrops() {
   const gsrf = document.getElementById('g-src-sel'), gsrv = gsrf.value;
   gsrf.innerHTML = '<option value="">Tutte le fonti</option>';
   srcs.forEach(s => { const o = new Option(SRC_LABELS[s] || s, s); if (s === gsrv) o.selected = true; gsrf.add(o); });
+
+  const srf = document.getElementById('src-f'), srv = srf.value;
+  srf.innerHTML = '<option value="">Tutte le fonti</option>';
+  srcs.forEach(s => { const o = new Option(SRC_LABELS[s] || s, s); if (s === srv) o.selected = true; srf.add(o); });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1664,6 +1727,24 @@ function setYear(y) {
   document.querySelectorAll('.fb[data-p]').forEach(b => b.classList.remove('active'));
   _resetMonths();
   applyFilters();
+}
+
+// Riporta tutti i filtri globali (periodo, conto, acquirente, fonte) all'impostazione di avvio
+function resetFilters() {
+  period = 'thisyear'; yearF = ''; monthF = '';
+  _resetMonths();
+  document.querySelectorAll('.fb[data-p]').forEach(b => b.classList.remove('active'));
+  document.querySelector('.fb[data-p="thisyear"]')?.classList.add('active');
+  const yrSel = document.getElementById('yr-sel');
+  if (yrSel) yrSel.value = '';
+
+  contoG = ''; sourceG = '';
+  const cntSel = document.getElementById('g-cnt-sel');
+  if (cntSel) cntSel.value = '';
+  const srcSel = document.getElementById('g-src-sel');
+  if (srcSel) srcSel.value = '';
+
+  setAcquirente('');
 }
 
 function setMonth(m) { monthF = m; applyFilters(); }
@@ -1819,6 +1900,14 @@ function setAggFlussi(v) {
 }
 
 function sortBy(f) { if (sortField === f) sortDir *= -1; else { sortField = f; sortDir = -1; } applyFilters(); }
+function updateSortHeaders() {
+  ['data','descrizione','tipologia','conto','acquirente','budget','tipo','importo'].forEach(f => {
+    const th = document.getElementById('th-'+f);
+    if (!th) return;
+    const arrow = f !== sortField ? '↕' : (sortDir === 1 ? '↑' : '↓');
+    th.textContent = th.dataset.label + ' ' + arrow;
+  });
+}
 function runSection() {
   if (curSec === 'overview')     renderOverview();
   else if (curSec === 'flussi')       renderFlussi();
@@ -1838,9 +1927,10 @@ function mbuckets(data) {
   });
   return m;
 }
-function pal(n) { const b = ['#5b6af5','#00c896','#f0485a','#f5b731','#a78bfa','#fb923c','#38bdf8','#34d399','#f472b6','#94a3b8','#818cf8','#4ade80']; return Array.from({length:n}, (_,i) => b[i%b.length]); }
-const AX = {x:{ticks:{color:'#c8ccdf',font:{size:9,family:'Space Mono'},maxRotation:45},grid:{color:'rgba(255,255,255,.07)'}},y:{ticks:{color:'#c8ccdf',font:{size:9,family:'Space Mono'},callback:v=>typeof v==='number'?'€'+v.toLocaleString('it-IT'):v},grid:{color:'rgba(255,255,255,.07)'}}};
-const LEG = {labels:{color:'#8589a8',font:{family:'Space Mono',size:10},boxWidth:9}};
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function pal(n) { const b = [cssVar('--acc'),cssVar('--acc2'),cssVar('--red'),cssVar('--gold'),'#a78bfa','#fb923c','#38bdf8','#34d399','#f472b6','#94a3b8','#818cf8','#4ade80']; return Array.from({length:n}, (_,i) => b[i%b.length]); }
+const AX = {x:{ticks:{color:cssVar('--text'),font:{size:9,family:'Space Mono'},maxRotation:45},grid:{color:'rgba(255,255,255,.07)'}},y:{ticks:{color:cssVar('--text'),font:{size:9,family:'Space Mono'},callback:v=>typeof v==='number'?'€'+v.toLocaleString('it-IT'):v},grid:{color:'rgba(255,255,255,.07)'}}};
+const LEG = {labels:{color:cssVar('--muted2'),font:{family:'Space Mono',size:10},boxWidth:9}};
 function mk(id, type, data, opts={}) {
   if (CH[id]) { CH[id].destroy(); }
   const c = document.getElementById(id); if (!c) return;
@@ -1950,14 +2040,6 @@ function renderFlussi() {
   });
   const cumVal = cumKeys.map(k => { cumTot += cumBk[k]; return +cumTot.toFixed(2); });
   mk('ch-line2','line',{labels:cumLbl,datasets:[{label:'Cumulativo',data:cumVal,borderColor:'#5b6af5',backgroundColor:'rgba(91,106,245,.07)',borderWidth:2,pointRadius:2,tension:.3,fill:true}]},{scales:AX,plugins:{legend:{labels:{color:'#c8ccdf',font:{size:9}}}}});
-
-  const conti=[...new Set(filteredTx.map(r=>r.conto).filter(Boolean))];
-  const cI={},cE={};
-  filteredTx.forEach(r=>{if(!r.conto)return;if(r.tipo==='entrata')cI[r.conto]=(cI[r.conto]||0)+r.importo;else cE[r.conto]=(cE[r.conto]||0)+Math.abs(r.importo);});
-  mk('ch-conto','bar',{labels:conti,datasets:[
-    {label:'Entrate',data:conti.map(c=>cI[c]||0),backgroundColor:'rgba(0,200,150,.75)',borderRadius:5,borderSkipped:false},
-    {label:'Uscite', data:conti.map(c=>cE[c]||0),backgroundColor:'rgba(240,72,90,.75)', borderRadius:5,borderSkipped:false}
-  ]},{scales:{...AX,y:{...AX.y,ticks:{...AX.y.ticks,callback:v=>typeof v==='number'?'€'+v.toLocaleString('it-IT'):v}}},indexAxis:'y',plugins:{legend:{labels:{color:'#c8ccdf',font:{size:9}}}}});
 }
 
 
@@ -1968,6 +2050,8 @@ function renderCategorie() {
   const agg = window._aggCat || 'trim';
   const pctNec = parseFloat(document.getElementById('pct-nec')?.value || 50) / 100;
   const pctLib = parseFloat(document.getElementById('pct-lib')?.value || 30) / 100;
+  const pctSavEl = document.getElementById('pct-sav');
+  if (pctSavEl) pctSavEl.textContent = Math.max(0, Math.round(100 - pctNec*100 - pctLib*100));
 
   // Bucket per periodo
   const bucketKey = r => {
@@ -2006,6 +2090,27 @@ function renderCategorie() {
   const diffNec = keys.map((k,i) => +(budNec[i] - spNec[i]).toFixed(2));
   const diffLib = keys.map((k,i) => +(budLib[i] - spLib[i]).toFixed(2));
 
+  // Barra di progresso "budget del periodo": totali sull'intero intervallo filtrato
+  const totBudNec = budNec.reduce((s,v) => s+v, 0);
+  const totBudLib = budLib.reduce((s,v) => s+v, 0);
+  const totSpNec  = spNec.reduce((s,v) => s+v, 0);
+  const totSpLib  = spLib.reduce((s,v) => s+v, 0);
+  const barColor  = p => p >= 100 ? 'var(--red)' : p >= 80 ? 'var(--gold)' : 'linear-gradient(90deg,var(--acc),var(--acc2))';
+  const progRow = (label, sp, bud) => {
+    const pct = bud > 0 ? (sp/bud*100) : 0;
+    return `<div class="pr-row" title="Speso ${eur(sp)} di ${eur(bud)}">
+      <div class="pr-lbl">${label}</div>
+      <div class="pr-bg"><div class="pr-fill" style="width:${Math.min(pct,100).toFixed(1)}%;background:${barColor(pct)}"></div></div>
+      <div class="pr-val">${pct.toFixed(0)}%</div>
+    </div>`;
+  };
+  const budgetProgEl = document.getElementById('budget-progress');
+  if (budgetProgEl) {
+    budgetProgEl.innerHTML =
+      progRow('Necessità', totSpNec, totBudNec) +
+      progRow('Tempo libero', totSpLib, totBudLib);
+  }
+
   const axTime = {
     x: { grid:{color:'rgba(255,255,255,.07)'}, ticks:{color:'#c8ccdf',font:{size:9,family:'Space Mono'},maxRotation:45} },
     y: { grid:{color:'rgba(255,255,255,.07)'}, ticks:{color:'#c8ccdf',font:{size:9,family:'Space Mono'},callback:v=>'€'+v.toLocaleString('it-IT')} },
@@ -2031,8 +2136,6 @@ function renderCategorie() {
   filteredTx.filter(r=>r.tipo==='uscita').forEach(r=>{catM[r.tipologia]=(catM[r.tipologia]||0)+Math.abs(r.importo);});
   const sorted=Object.entries(catM).sort((a,b)=>b[1]-a[1]);
   const total=sorted.reduce((s,[,v])=>s+v,0);
-  mk('ch-cat-bar','bar',{labels:sorted.map(c=>c[0]),datasets:[{label:'Uscite',data:sorted.map(c=>c[1]),backgroundColor:pal(sorted.length),borderRadius:5,borderSkipped:false}]},{scales:AX,indexAxis:'y',plugins:{legend:{display:false}}});
-  mk('ch-cat-pie','doughnut',{labels:sorted.map(c=>c[0]),datasets:[{data:sorted.map(c=>c[1]),backgroundColor:pal(sorted.length),borderColor:'#0e0f1a',borderWidth:3,hoverOffset:8}]},{cutout:'55%',plugins:{legend:{labels:{color:'#c8ccdf',font:{size:9}}}}});
 
   const pp=pal(sorted.length);
   document.getElementById('cat-detail').innerHTML=`<table>
@@ -2041,17 +2144,12 @@ function renderCategorie() {
       const cnt=filteredTx.filter(r=>r.tipo==='uscita'&&r.tipologia===cat).length;
       return`<tr><td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${pp[i]};margin-right:8px"></span>${cat}</td><td style="text-align:right" class="ao">${eur(val)}</td><td style="text-align:right;color:var(--muted2)">${(val/total*100).toFixed(1)}%</td><td style="text-align:right;color:var(--muted2)">${cnt}</td><td style="text-align:right;color:var(--muted2)">${cnt?eur(val/cnt):'—'}</td></tr>`;
     }).join('')}</tbody></table>`;
+  document.querySelectorAll('#cat-detail tbody tr').forEach((tr,i) => {
+    tr.style.cursor = 'pointer';
+    tr.title = 'Vedi transazioni di questa categoria';
+    tr.onclick = () => goToTxCategoria(sorted[i][0]);
+  });
 
-  const budgetM={};
-  filteredTx.filter(r=>r.tipo==='uscita'&&r.budget).forEach(r=>{budgetM[r.budget]=(budgetM[r.budget]||0)+Math.abs(r.importo);});
-  const budSorted=Object.entries(budgetM).sort((a,b)=>b[1]-a[1]);
-  document.getElementById('budget-detail').innerHTML=budSorted.length?`<table>
-    <thead><tr><th>BUDGET</th><th style="text-align:right">SPESO</th><th style="text-align:right">TRANSAZIONI</th></tr></thead>
-    <tbody>${budSorted.map(([bud,val])=>{
-      const cnt=filteredTx.filter(r=>r.budget===bud&&r.tipo==='uscita').length;
-      return`<tr><td>${bud}</td><td style="text-align:right" class="ao">${eur(val)}</td><td style="text-align:right;color:var(--muted2)">${cnt}</td></tr>`;
-    }).join('')}</tbody></table>`
-    :'<p style="color:var(--muted);font-size:11px;padding:12px 0">Nessun dato budget nel periodo.</p>';
 }
 
 
@@ -2061,6 +2159,7 @@ function renderCategorie() {
 const SRC_LABELS = {json:'data.json', csv:'CSV', mediolanum:'🏦 Mediolanum', postepay:'📮 Postepay', bancoposta:'📮 BancoPoste'};
 
 function renderTx() {
+  updateSortHeaders();
   const tb = document.getElementById('tx-body');
   tb.innerHTML = '';
 
@@ -2072,13 +2171,19 @@ function renderTx() {
   const dateFrom = document.getElementById('date-from')?.value || '';
   const dateTo   = document.getElementById('date-to')?.value  || '';
 
+  const dfDate = dateFrom ? parseD(dateFrom) : null;
+  const dtDate = dateTo   ? parseD(dateTo)   : null;
+
   const matchFilter = r => {
     if (src   && r.source    !== src)   return false;
     if (tipoF && r.tipo      !== tipoF) return false;
     if (catF  && r.tipologia !== catF)  return false;
     if (cntF  && r.conto     !== cntF)  return false;
-    if (dateFrom && r.dataStr < dateFrom) return false;
-    if (dateTo   && r.dataStr > dateTo)   return false;
+    if (dfDate || dtDate) {
+      const d = r.data instanceof Date ? r.data : parseD(r.dataStr || r.data);
+      if (dfDate && (!d || d < dfDate)) return false;
+      if (dtDate && (!d || d > dtDate)) return false;
+    }
     if (q && ![r.descrizione,r.tipologia,r.dataStr,r.conto,r.acquirente,r.budget,r.source||''].some(v=>(v||'').toLowerCase().includes(q))) return false;
     return true;
   };
@@ -2123,37 +2228,35 @@ function renderTx() {
     const srcCls = 'src-' + (r.source || 'csv');
 
     if (r._isPending) {
-      const realIdx = pendingTx.indexOf(pendingTx.find(p =>
-        p.dataStr === r.dataStr && p.importo === r.importo && p.descrizione === r.descrizione));
+      const realIdx = pendingTx.findIndex(p => p.id === r.id);
       tr.className = 'tx-pending';
       tr.id = 'pending-row-' + realIdx;
       tr.innerHTML = `
-        <td><span class="badge-nuovo">NUOVO</span> ${r.dataStr}</td>
-        <td title="${r.descrizione}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${r.descrizione}</td>
-        <td><select class="inline-sel" id="p-tip-${realIdx}" onchange="updatePending(${realIdx},'tipologia',this.value)">${buildTipOptions(r.tipologia)}</select></td>
-        <td><select class="inline-sel" id="p-cnt-${realIdx}" onchange="updatePending(${realIdx},'conto',this.value)">
+        <td data-label="Data"><span class="badge-nuovo">NUOVO</span> ${r.dataStr}</td>
+        <td data-label="Descrizione" title="${r.descrizione}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${r.descrizione}</td>
+        <td data-label="Tipologia"><select class="inline-sel" id="p-tip-${realIdx}" onchange="updatePending(${realIdx},'tipologia',this.value)">${buildTipOptions(r.tipologia)}</select></td>
+        <td data-label="Conto"><select class="inline-sel" id="p-cnt-${realIdx}" onchange="updatePending(${realIdx},'conto',this.value)">
           <option value="ordinario" ${r.conto==='ordinario'?'selected':''}>Ordinario</option>
           <option value="straordinario" ${r.conto==='straordinario'?'selected':''}>Straordinario</option>
         </select></td>
-        <td><span class="src-tag ${srcCls}">${SRC_LABELS[r.source]||r.source||'—'}</span></td>
-        <td style="color:var(--gold)">${r.budget||'—'}</td>
-        <td style="color:${r.tipo==='entrata'?'var(--acc2)':'var(--red)'}">${r.tipo}</td>
-        <td style="text-align:right"><span class="${r.tipo==='entrata'?'ai':'ao'}">${r.tipo==='entrata'?'+':'−'} ${eur(Math.abs(r.importo))}</span></td>
+        <td data-label="Fonte"><span class="src-tag ${srcCls}">${SRC_LABELS[r.source]||r.source||'—'}</span></td>
+        <td data-label="Budget" style="color:var(--gold)">${r.budget||'—'}</td>
+        <td data-label="Tipo" style="color:${r.tipo==='entrata'?'var(--acc2)':'var(--red)'}">${r.tipo}</td>
+        <td data-label="Importo" style="text-align:right"><span class="${r.tipo==='entrata'?'ai':'ao'}">${r.tipo==='entrata'?'+':'−'} ${eur(Math.abs(r.importo))}</span></td>
         <td><button class="btn-scrivi" id="btn-scrivi-${realIdx}" onclick="writePending(${realIdx})">↑ Scrivi</button></td>
       `;
     } else {
-      const txIdx = allTx.indexOf(r._isPending === false ? allTx.find(t =>
-        t.dataStr === r.dataStr && t.importo === r.importo && t.descrizione === r.descrizione) : r);
+      const txIdx = allTx.findIndex(t => t.id === r.id);
       const contoVal = r.conto ? `<span class="badge">${r.conto}</span>` : '—';
       tr.innerHTML = `
-        <td>${r.dataStr}</td>
-        <td title="${r.descrizione}">${r.descrizione}</td>
-        <td><span class="badge">${r.tipologia}</span></td>
-        <td>${contoVal}</td>
-        <td>${r.acquirente||'—'} <span class="src-tag ${srcCls}" style="margin-left:4px">${SRC_LABELS[r.source]||r.source||'—'}</span></td>
-        <td style="color:var(--muted2)">${r.budget||'—'}</td>
-        <td style="color:${r.tipo==='entrata'?'var(--acc2)':'var(--red)'}">${r.tipo}</td>
-        <td style="text-align:right"><span class="${r.tipo==='entrata'?'ai':'ao'}">${r.tipo==='entrata'?'+':'−'} ${eur(Math.abs(r.importo))}</span></td>
+        <td data-label="Data">${r.dataStr}</td>
+        <td data-label="Descrizione" title="${r.descrizione}">${r.descrizione}</td>
+        <td data-label="Tipologia"><span class="badge">${r.tipologia}</span></td>
+        <td data-label="Conto">${contoVal}</td>
+        <td data-label="Acquirente">${r.acquirente||'—'} <span class="src-tag ${srcCls}" style="margin-left:4px">${SRC_LABELS[r.source]||r.source||'—'}</span></td>
+        <td data-label="Budget" style="color:var(--muted2)">${r.budget||'—'}</td>
+        <td data-label="Tipo" style="color:${r.tipo==='entrata'?'var(--acc2)':'var(--red)'}">${r.tipo}</td>
+        <td data-label="Importo" style="text-align:right"><span class="${r.tipo==='entrata'?'ai':'ao'}">${r.tipo==='entrata'?'+':'−'} ${eur(Math.abs(r.importo))}</span></td>
         <td><button class="btn ghost sm" style="padding:4px 8px;font-size:9px" onclick="openTxModal(${txIdx})">✎</button></td>
       `;
     }
@@ -2223,7 +2326,7 @@ async function writePending(idx) {
     pendingTx.splice(idx, 1);
     savePending();
     if (btn) { btn.disabled = true; btn.textContent = '✓ Scritto'; btn.style.background='var(--border2)'; btn.style.color='var(--muted)'; }
-    setTimeout(() => renderTx(), 800);
+    setTimeout(() => applyFilters(), 800);
     toast('✓ Transazione scritta su GS', 'ok');
   } catch(e) {
     if (btn) { btn.disabled = false; btn.textContent = '↑ Scrivi'; }
@@ -2249,8 +2352,7 @@ async function writeAllPending() {
   pendingTx = pendingTx.slice(written);
   savePending();
   toast(`✓ ${written} transazioni scritte su GS`, 'ok');
-  renderTx();
-  runSection();
+  applyFilters();
 }
 
 function renderPag() {
@@ -2397,6 +2499,7 @@ async function syncBank(bankId) {
       const candidates = (data.transactions || []).map(t => {
         const tipologia = autoCateg(t.description, t.amount);
         return {
+          id: genId(),
           data: t.date, dataStr: fmtD(parseD(t.date)),
           descrizione: t.description, tipologia,
           importo: t.amount,
@@ -2542,10 +2645,32 @@ const BUDGET_MAP = {
 };
 
 
-// Regole utente — inizializzate dopo EXPENSE_RULES, INCOME_RULES, BUDGET_MAP
-let userExpRules = JSON.parse(localStorage.getItem('bp_exp_rules') || 'null') || {...EXPENSE_RULES};
-let userIncRules = JSON.parse(localStorage.getItem('bp_inc_rules') || 'null') || {...INCOME_RULES};
-let userBudRules = JSON.parse(localStorage.getItem('bp_bud_rules') || 'null') || {...BUDGET_MAP};
+// Regole utente — inizializzate dopo EXPENSE_RULES, INCOME_RULES, BUDGET_MAP.
+// Le regole hardcoded restano sempre la base: eventuali nuove voci aggiunte in
+// futuro a EXPENSE_RULES/INCOME_RULES/BUDGET_MAP arrivano così anche a chi ha già
+// salvato modifiche proprie in precedenza (altrimenti localStorage "congela" per
+// sempre lo snapshot preso al primo salvataggio, ignorando ogni aggiornamento).
+// Le chiavi eliminate esplicitamente dall'utente sono tracciate a parte in
+// localStorage, altrimenti il merge le "resusciterebbe" dalla base hardcoded ad
+// ogni ricarica della pagina.
+function markDeleted(key, storageKey) {
+  const del = JSON.parse(localStorage.getItem(storageKey) || 'null') || [];
+  if (!del.includes(key)) { del.push(key); localStorage.setItem(storageKey, JSON.stringify(del)); }
+}
+function unmarkDeleted(key, storageKey) {
+  const del = (JSON.parse(localStorage.getItem(storageKey) || 'null') || []).filter(k => k !== key);
+  localStorage.setItem(storageKey, JSON.stringify(del));
+}
+function mergeUserRules(defaults, storageKey, deletedKey) {
+  const saved   = JSON.parse(localStorage.getItem(storageKey) || 'null') || {};
+  const deleted = JSON.parse(localStorage.getItem(deletedKey) || 'null') || [];
+  const merged  = {...defaults, ...saved};
+  deleted.forEach(k => delete merged[k]);
+  return merged;
+}
+let userExpRules = mergeUserRules(EXPENSE_RULES, 'bp_exp_rules', 'bp_exp_rules_deleted');
+let userIncRules = mergeUserRules(INCOME_RULES,  'bp_inc_rules', 'bp_inc_rules_deleted');
+let userBudRules = mergeUserRules(BUDGET_MAP,    'bp_bud_rules', 'bp_bud_rules_deleted');
 
 function getBudget(tipologia, budgetFromCsv) {
   // Se il CSV ha già un valore budget non vuoto, lo usa
@@ -2616,7 +2741,17 @@ function parseCSV(file) {
     }
 
     let added = 0;
-    const existing = new Set(csvTx.map(t => `${t.data}|${t.importo}|${t.descrizione}`));
+    // Chiave di dedup normalizzata: la data viene sempre riportata a dd/MM/yyyy via
+    // parseD/fmtD prima del confronto, indipendentemente dal formato usato nel CSV
+    // sorgente o dal fatto che il lato GS la tenga come oggetto Date o come stringa.
+    const dedupKey = (dateStr, importo, desc) => {
+      const d = parseD(dateStr);
+      return `${d ? fmtD(d) : dateStr}|${importo}|${desc}`;
+    };
+    const seenKeys = new Set([
+      ...allTx.map(t => `${t.dataStr}|${t.importo}|${t.descrizione}`),
+      ...pendingTx.map(t => `${t.dataStr || t.data}|${t.importo}|${t.descrizione}`),
+    ]);
 
     lines.slice(1).forEach(line => {
       if (!line.trim()) return;
@@ -2628,7 +2763,7 @@ function parseCSV(file) {
         .replace(/[^0-9,.\-]/g, '')   // rimuove tutto tranne cifre, virgola, punto, meno
         .replace(/\.(?=\d{3}[,])/g, '') // rimuove punto separatore migliaia (es 1.234,)
         .replace(',', '.');            // virgola decimale → punto
-      const amount = parseFloat(rawAmt);
+      let amount = parseFloat(rawAmt);
       if (isNaN(amount)) return;
 
       const desc    = cols[iDe] || '';
@@ -2640,6 +2775,13 @@ function parseCSV(file) {
       if (iTipoImp >= 0 && cols[iTipoImp]) {
         const raw = cols[iTipoImp].toLowerCase();
         tipoImp = (raw === 'income' || raw === 'entrata') ? 'entrata' : 'uscita';
+        // Alcuni CSV riportano l'importo sempre positivo e usano questa colonna per
+        // indicare la direzione: senza normalizzare il segno qui, autoCateg() userebbe
+        // il set di regole sbagliato (entrata invece di uscita) e i totali altrove
+        // nell'app — che assumono importo>0 per le entrate e importo<0 per le uscite —
+        // risulterebbero sbagliati.
+        if (tipoImp === 'uscita' && amount > 0) amount = -amount;
+        if (tipoImp === 'entrata' && amount < 0) amount = Math.abs(amount);
       } else {
         tipoImp = amount >= 0 ? 'entrata' : 'uscita';
       }
@@ -2650,8 +2792,11 @@ function parseCSV(file) {
         : autoCateg(desc, amount);
 
       // Conto: dalla colonna CSV, altrimenti selettore manuale
+      // Minuscolo per coerenza col resto dell'app (gsRowToInternal/syncBank fanno lo
+      // stesso): altrimenti il filtro "Conto" non trova le righe appena importate
+      // finché non vengono approvate e ricaricate da Google Sheets.
       const conto = (iCont >= 0 && cols[iCont]?.trim())
-        ? cols[iCont].trim()
+        ? cols[iCont].trim().toLowerCase()
         : (document.getElementById('contoManuale')?.value || '');
 
       // Acquirente: dalla colonna CSV (campo reale), altrimenti dalla fonte selezionata
@@ -2662,9 +2807,10 @@ function parseCSV(file) {
       // Budget: dalla colonna CSV oppure derivato dalla tipologia
       const budget = getBudget(tipologia, iBudg >= 0 ? (cols[iBudg] || '') : '');
 
-      const key = `${dateStr}|${amount}|${desc}`;
-      if (!existing.has(key)) {
+      const key = dedupKey(dateStr, amount, desc);
+      if (!seenKeys.has(key)) {
         const newRow = {
+          id: genId(),
           data: dateStr,
           dataStr: fmtD(parseD(dateStr)),
           descrizione: desc,
@@ -2677,21 +2823,16 @@ function parseCSV(file) {
           source: src,
           _pending: true
         };
-        // Aggiunge alle pending solo se non già su GS
-        const gsKeys2 = new Set(allTx.map(t => `${t.dataStr||t.data}|${t.importo}|${t.descrizione}`));
-        const pendKeys2 = new Set(pendingTx.map(t => `${t.dataStr||t.data}|${t.importo}|${t.descrizione}`));
-        if (!gsKeys2.has(key) && !pendKeys2.has(key)) {
-          pendingTx.push(newRow);
-          added++;
-        }
-        existing.add(key);
+        pendingTx.push(newRow);
+        seenKeys.add(key);
+        added++;
       }
     });
 
     // Salva pending in localStorage
     if (added > 0) savePending();
     toast(`✓ ${added} nuove transazioni in attesa di approvazione`, 'ok');
-    logSync(`CSV "${file.name}" (${src}, acquirente: ${acquirente||'—'}): +${added} transazioni`);
+    logSync(`CSV "${file.name}" (${src}, acquirente: ${ACQUIRENTE_MAP[src]||'—'}): +${added} transazioni`);
     mergeAndRefresh();
     renderSrcSummary();
   };
@@ -2714,22 +2855,25 @@ function clearPending() {
 function filterNew(rows) {
   const norm = s => (s||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,20);
 
-  // Indice GS per fonte bancaria: data+importo+fonte
+  // Indice GS per fonte bancaria: data+importo+fonte+inizio_descrizione
+  // (la descrizione è necessaria: senza, due transazioni reali con stessa data e
+  // stesso importo — es. due prelievi identici lo stesso giorno — vengono confuse
+  // per duplicati e la seconda viene scartata invece di finire in approvazione)
   const gsKeysBySource = new Set(
     allTx.filter(t => t.source === 'mediolanum' || t.source === 'postepay')
-         .map(t => `${t.dataStr}|${t.importo}|${t.source}`)
+         .map(t => `${t.dataStr}|${t.importo}|${t.source}|${norm(t.descrizione)}`)
   );
   // Indice GS per CSV: data+importo+inizio_descrizione
   const gsKeysCsv = new Set(
     allTx.map(t => `${t.dataStr}|${t.importo}|${norm(t.descrizione)}`)
   );
-  // Pending già in attesa: data+importo+fonte
+  // Pending già in attesa: data+importo+fonte+inizio_descrizione
   const pendKeys = new Set(
-    pendingTx.map(t => `${t.dataStr}|${t.importo}|${t.source}`)
+    pendingTx.map(t => `${t.dataStr}|${t.importo}|${t.source}|${norm(t.descrizione)}`)
   );
 
   return rows.filter(r => {
-    const keySource = `${r.dataStr||r.data}|${r.importo}|${r.source}`;
+    const keySource = `${r.dataStr||r.data}|${r.importo}|${r.source}|${norm(r.descrizione)}`;
     const keyCsv    = `${r.dataStr||r.data}|${r.importo}|${norm(r.descrizione)}`;
     // Già in pending?
     if (pendKeys.has(keySource)) return false;
@@ -2779,20 +2923,6 @@ function renderSrcSummary() {
     }).join('')}</tbody></table>`;
 }
 
-async function clearApiTx() {
-  apiTx = [];
-  const remaining = csvTx;
-  await gsReplaceTransactions(remaining);
-  toast('Transazioni API rimosse', 'ok');
-  mergeAndRefresh(); renderSrcSummary();
-}
-async function clearCsvTx() {
-  csvTx = [];
-  const remaining = apiTx;
-  await gsReplaceTransactions(remaining);
-  toast('Transazioni CSV rimosse', 'ok');
-  mergeAndRefresh(); renderSrcSummary();
-}
 
 // ═══════════════════════════════════════════════════════════════
 //  CONTO ECONOMICO
@@ -3093,15 +3223,19 @@ function renderConto() {
               const qLabel = d2 ? 'Q'+(Math.floor(d2.getMonth()/3)+1) : '';
               const importoFmt = eur(-Math.abs(r.importo));
               const desc = (r.descrizione||'—').substring(0,45);
-              const colSpan = showCols.length > 0 ? showCols.length : 1;
-              html += `<tr style="background:rgba(91,106,245,.04)">
-                <td colspan="${colSpan}" style="padding-left:52px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0">
+              const descCell = `<td style="padding-left:52px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0">
                   <span style="color:var(--muted);font-size:10px;margin-right:6px">${ds}</span>
                   ${ceAgg==='trim'?`<span style="color:var(--acc);font-size:9px;margin-right:6px">[${qLabel}]</span>`:''}
                   ${desc}
-                </td>
-                <td class="ce-val" style="color:var(--red);font-size:11px">${importoFmt}</td>
-              </tr>`;
+                </td>`;
+              // Colonna del trimestre di competenza valorizzata, le altre vuote — invece del vecchio colspan
+              // che spingeva sempre l'importo nell'ultima colonna (TOTALE), disallineandolo dal trimestre indicato in [Qx]
+              const periodCells = showCols.map(q => q === qLabel
+                ? `<td class="ce-val" style="color:var(--red);font-size:11px">${importoFmt}</td>`
+                : `<td></td>`
+              ).join('');
+              const totaleCell = `<td class="ce-val" style="color:var(--red);font-size:11px">${importoFmt}</td>`;
+              html += `<tr style="background:rgba(91,106,245,.04)">${descCell}${periodCells}${totaleCell}</tr>`;
             });
         }
         return html;
@@ -3430,34 +3564,37 @@ async function saveTxModal() {
   if (editingTxIdx === null) return;
   const conto    = document.getElementById('modal-tx-conto').value;
   const tipologia = document.getElementById('modal-tx-tipologia').value;
-  const budget   = getBudget(tipologia, '');
+  const tOrig = allTx[editingTxIdx];
+  // Se la categoria non è cambiata, preserva un eventuale budget impostato manualmente
+  // invece di sovrascriverlo sempre col valore derivato dalla regola.
+  const budget = (tipologia === tOrig.tipologia) ? getBudget(tipologia, tOrig.budget) : getBudget(tipologia, '');
 
   // Aggiorna in memoria
   allTx[editingTxIdx].conto     = conto;
   allTx[editingTxIdx].tipologia = tipologia;
   allTx[editingTxIdx].budget    = budget;
 
-  // Aggiorna anche in csvTx/apiTx se presente
+  // Aggiorna anche in csvTx (l'ID è stabile: sopravvive al merge, a differenza del
+  // confronto per data/importo/descrizione o del confronto per riferimento su Date)
   const t = allTx[editingTxIdx];
-  const updateIn = (arr) => {
-    const i = arr.findIndex(r => r.descrizione === t.descrizione && r.data === t.data && r.importo === t.importo);
-    if (i >= 0) { arr[i].conto = conto; arr[i].tipologia = tipologia; arr[i].budget = budget; }
-  };
-  updateIn(csvTx); updateIn(apiTx);
+  const i = csvTx.findIndex(r => r.id === t.id);
+  if (i >= 0) { csvTx[i].conto = conto; csvTx[i].tipologia = tipologia; csvTx[i].budget = budget; }
 
   closeModal('modal-tx');
-  renderTx();
-  runSection();
+  applyFilters();
 
-  // Salva su GS — aggiorna solo questa riga tramite chiave univoca
+  // Salva su GS — aggiorna solo questa riga tramite ID (fallback su chiave testuale
+  // lato server per le righe legacy che non hanno ancora un ID salvato)
   toast('Salvataggio su GS…', 'info');
   try {
-    await gsFetch('updateRow', {
+    const res = await gsFetch('updateRow', {
+      id: t.id || '',
       key: `${t.dataStr}|${t.importo}|${t.descrizione}`,
       conto: conto,
       tipologia: tipologia,
       budget: budget
     });
+    if (res && res.error) throw new Error(res.error);
     toast('✓ Transazione aggiornata', 'ok');
   } catch(e) {
     toast('Errore GS: ' + e.message, 'ko');
@@ -3665,9 +3802,34 @@ function clearAI() {
 // ═══════════════════════════════════════════════════════════════
 //  MODAL / TOAST / UI
 // ═══════════════════════════════════════════════════════════════
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+let lastFocusedBeforeModal = null;
+function openModal(id) {
+  lastFocusedBeforeModal = document.activeElement;
+  const bg = document.getElementById(id);
+  bg.classList.add('open');
+  const modal = bg.querySelector('.modal');
+  if (modal) { modal.setAttribute('tabindex', '-1'); modal.focus(); }
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (lastFocusedBeforeModal && document.body.contains(lastFocusedBeforeModal)) lastFocusedBeforeModal.focus();
+  lastFocusedBeforeModal = null;
+}
 function closeModalBg(e, id) { if (e.target.id === id) closeModal(id); }
+
+// Escape chiude il modale aperto; Tab resta intrappolato dentro finché è aperto
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' && e.key !== 'Tab') return;
+  const openBg = document.querySelector('.modal-bg.open');
+  if (!openBg) return;
+  if (e.key === 'Escape') { closeModal(openBg.id); return; }
+  const modal = openBg.querySelector('.modal');
+  const focusables = modal.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (!focusables.length) return;
+  const first = focusables[0], last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 let toastT;
 function toast(msg, type='ok') {
@@ -3693,6 +3855,9 @@ function stamp(msg) { st('stxt', msg); }
 // ═══════════════════════════════════════════════════════════════
 // ── AVVIO ──────────────────────────────────────────────────────
 async function init() {
+  // 0) Ripristina stato sidebar (compressa/espansa) prima di mostrare l'app
+  restoreNavCollapse();
+
   // 1) Carica GS URL dal localStorage
   loadGsUrl();
 

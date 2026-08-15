@@ -1128,7 +1128,11 @@ function setKwTab(tab) {
 function renderKwRules() {
   ['new-kw-tip','new-bud-tip'].forEach(id => {
     const sel = document.getElementById(id);
-    if (sel && !sel.innerHTML.trim()) sel.innerHTML = buildTipOptionsStatic();
+    if (sel && !sel.innerHTML.trim()) {
+      sel.innerHTML = buildTipOptionsStatic();
+      // Le categorie di sola entrata non vanno assegnate a un budget Necessità/Tempo libero
+      if (id === 'new-bud-tip') INCOME_ONLY_TIPS.forEach(t => sel.querySelector(`option[value="${t}"]`)?.remove());
+    }
   });
   const rules = kwTab === 'income' ? userIncRules : userExpRules;
   const q = (document.getElementById('kw-search')?.value || '').toUpperCase();
@@ -1171,6 +1175,7 @@ function deleteKwRule(kw) {
 
 function renderBudRules() {
   document.getElementById('bud-rules-list').innerHTML = Object.entries(userBudRules)
+    .filter(([tip]) => !INCOME_ONLY_TIPS.includes(tip))
     .sort((a,b) => a[0].localeCompare(b[0]))
     .map(([tip, bud]) => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--border);font-size:10px">
@@ -2677,6 +2682,11 @@ function mergeUserRules(defaults, storageKey, deletedKey) {
 let userExpRules = mergeUserRules(EXPENSE_RULES, 'bp_exp_rules', 'bp_exp_rules_deleted');
 let userIncRules = mergeUserRules(INCOME_RULES,  'bp_inc_rules', 'bp_inc_rules_deleted');
 let userBudRules = mergeUserRules(BUDGET_MAP,    'bp_bud_rules', 'bp_bud_rules_deleted');
+// Categorie usate solo per entrate: un budget Necessità/Tempo libero non ha senso per loro
+// (il 50/30 si applica alla spesa). Forza sempre '' anche se una vecchia versione salvata
+// in localStorage/GS aveva un valore residuo.
+const INCOME_ONLY_TIPS = ['Stipendio','Lavoro','Interessi'];
+INCOME_ONLY_TIPS.forEach(t => { userBudRules[t] = ''; });
 
 function getBudget(tipologia, budgetFromCsv) {
   // Se il CSV ha già un valore budget non vuoto, lo usa

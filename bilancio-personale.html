@@ -2,7 +2,14 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- Aperta come webapp da Home Screen su iPad/iPhone: senza questi meta tag iOS la
+     tratta in modo incoerente (a volte scheda Safari normale, a volte standalone
+     "a metà"), il che ha causato problemi di layout (sidebar/nav non visibile). -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bilancio">
 <title>Bilancio Personale</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -19,7 +26,11 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .shell{display:flex;min-height:100vh;position:relative;z-index:1;}
 
 /* NAV */
-nav{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:32px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+/* position:fixed invece di sticky — su iPadOS/Safari "sticky" dentro un flex
+   container con height:100vh ha un bug noto che può far collassare l'elemento a
+   altezza zero, facendo sparire la sidebar. fixed è più robusto e da qui in poi
+   main compensa con margin-left invece di affidarsi al flusso flex. */
+nav{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:32px 0;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;}
 .nav-logo{padding:0 24px 28px;border-bottom:1px solid var(--border);margin-bottom:20px;}
 .nav-logo h1{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-.5px;line-height:1.2;background:linear-gradient(135deg,var(--text),var(--acc));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
 .nav-logo p{color:var(--muted);font-size:11px;letter-spacing:1.5px;margin-top:4px;}
@@ -52,6 +63,7 @@ nav{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--
   .nav-collapsed .nav-btn .lbl{display:none;}
   .nav-collapsed .nav-foot{padding:16px 8px;display:flex;justify-content:center;}
   .nav-collapsed .status-pill span{display:none;}
+  body.nav-collapsed main{margin-left:64px;}
 }
 
 /* SYNC BADGE */
@@ -60,7 +72,7 @@ nav{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--
 .sync-badge.err{background:rgba(240,72,90,.08);border-color:rgba(240,72,90,.3);color:var(--red);}
 
 /* MAIN */
-main{flex:1;padding:36px 32px;overflow-x:hidden;max-width:1800px;}
+main{flex:1;margin-left:220px;padding:36px 32px;overflow-x:hidden;max-width:1800px;}
 .topbar{display:flex;flex-direction:column;gap:12px;margin-bottom:28px;}
 .topbar-row1{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
 .topbar h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.5px;}
@@ -205,30 +217,38 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
 
 /* ── TABLET + MOBILE: nascondi sidebar ──────────────────────── */
 /* Soglia 1194px per coprire anche l'iPad Pro in landscape (1194px CSS), che
-   altrimenti riceveva la sidebar desktop fissa pensata per mouse. */
-@media(max-width:1194px){
+   altrimenti riceveva la sidebar desktop fissa pensata per mouse.
+   La condizione "(pointer:coarse)" è un fallback: Safari su iPad in modalità
+   "Richiedi sito desktop" (attiva di default da iPadOS 13) ignora la larghezza
+   reale dello schermo e riporta una viewport "desktop" che può superare 1194px,
+   facendo cadere il breakpoint a larghezza sopra. pointer:coarse identifica il
+   dispositivo touch indipendentemente dalla larghezza dichiarata. */
+@media(max-width:1194px), (pointer:coarse){
   nav{display:none;}
   .shell{flex-direction:column;}
-  main{padding:24px 20px 72px;}
+  main{padding:24px 20px calc(72px + env(safe-area-inset-bottom));margin-left:0;}
 }
-/* ── TABLET (501 – 1194 px): bottom nav ─────────────────────── */
-@media(min-width:501px) and (max-width:1194px){
-  nav{display:flex !important;flex-direction:row;flex-wrap:nowrap;
-      width:100%;position:fixed;bottom:0;left:0;top:auto;height:62px;
-      padding:0;gap:0;border-right:none;border-top:1px solid var(--border);
-      background:var(--s1);z-index:200;overflow-x:auto;overflow-y:hidden;
+/* ── TABLET (501 – 1194 px, o qualsiasi touch screen): barra laterale a icone ────── */
+@media (min-width:501px) and (max-width:1194px), (pointer:coarse) and (min-width:501px){
+  nav{display:flex !important;flex-direction:column;flex-wrap:nowrap;
+      width:calc(84px + env(safe-area-inset-left));position:fixed;top:0;left:0;bottom:auto;
+      height:100vh;
+      padding:12px 0 calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+      gap:0;border-top:none;border-right:1px solid var(--border);
+      background:var(--s1);z-index:200;overflow-x:hidden;overflow-y:auto;
       scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}
   nav::-webkit-scrollbar{display:none;}
   nav .nav-logo{display:none;}
-  nav .nav-section{display:contents;}
+  nav .nav-section{display:block;padding:0 6px;margin-bottom:0;}
   nav .nav-lbl{display:none;}
-  nav .nav-sep{display:none;}
+  nav .nav-sep{display:block;margin:8px 14px;}
   nav .nav-foot{display:none;}
-  nav .nav-btn{display:inline-flex !important;flex-direction:column;
-      align-items:center;justify-content:center;flex:0 0 auto;
-      min-width:72px;height:62px;padding:5px 14px;font-size:10px;
-      gap:3px;border-radius:0;white-space:nowrap;}
-  nav .nav-btn .ico{display:inline !important;font-size:18px;line-height:1;}
+  nav .nav-btn{display:flex !important;flex-direction:column;
+      align-items:center;justify-content:center;width:100%;
+      min-height:62px;padding:8px 2px;font-size:10px;
+      gap:4px;border-radius:10px;white-space:normal;text-align:center;line-height:1.15;}
+  nav .nav-btn .ico{display:inline !important;font-size:18px;line-height:1;width:auto;}
+  main{margin-left:calc(84px + env(safe-area-inset-left));padding:24px 20px calc(24px + env(safe-area-inset-bottom));}
   .g3{grid-template-columns:1fr 1fr;}
   .topbar{flex-wrap:wrap;gap:6px;}
   .period-bar{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;}
@@ -252,7 +272,8 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
     /* Nav → bottom bar fissa */
     nav { display:flex !important; flex-direction:row; flex-wrap:nowrap;
           width:100%; position:fixed; bottom:0; left:0; top:auto;
-          height:56px; padding:0; gap:0; border-right:none;
+          height:calc(56px + env(safe-area-inset-bottom));
+          padding:0 0 env(safe-area-inset-bottom); gap:0; border-right:none;
           border-top:1px solid var(--border); background:var(--s1);
           z-index:200; overflow-x:auto; overflow-y:hidden;
           scrollbar-width:none; -ms-overflow-style:none;
@@ -270,7 +291,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
     nav .nav-foot { display:none; }
     /* Shell: colonna, main ha spazio per bottom nav */
     .shell { flex-direction:column; }
-    main { padding:12px 10px 72px 10px; overflow-x:hidden; }
+    main { padding:12px 10px calc(72px + env(safe-area-inset-bottom)) 10px; overflow-x:hidden; }
     /* Topbar */
     .topbar { flex-wrap:wrap; gap:4px; padding:8px 0; }
     .period-bar { overflow-x:auto; flex-wrap:nowrap; gap:4px;

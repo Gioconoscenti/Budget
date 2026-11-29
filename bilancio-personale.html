@@ -2243,20 +2243,22 @@ function renderTx() {
     return;
   }
 
+  // Paginazione sul totale merged
+  const total = allRows.length;
+  const start = (curPage - 1) * PAGE;
+  const page  = allRows.slice(start, start + PAGE);
+  pagePendingIds = page.filter(r => r._isPending).map(r => r.id);
+
   // Header se ci sono pending
   if (fp.length > 0) {
     const hdr = document.createElement('tr');
     hdr.innerHTML = `<td colspan="9" class="pending-header">
       ⚠ ${fp.length} nuove da approvare —
-      <button class="btn sm" style="font-size:8px;padding:3px 10px;margin-left:6px" onclick="writeAllPending()">Scrivi tutte su GS</button>
+      ${pagePendingIds.length ? `<button class="btn sm" style="font-size:8px;padding:3px 10px;margin-left:6px" onclick="writePagePending()">Scrivi questa pagina (${pagePendingIds.length})</button>` : ''}
+      <button class="btn sm" style="font-size:8px;padding:3px 10px;margin-left:6px" onclick="writeAllPending()">Scrivi tutte su GS (${pendingTx.length})</button>
     </td>`;
     tb.appendChild(hdr);
   }
-
-  // Paginazione sul totale merged
-  const total = allRows.length;
-  const start = (curPage - 1) * PAGE;
-  const page  = allRows.slice(start, start + PAGE);
 
   page.forEach(r => {
     const tr = document.createElement('tr');
@@ -2369,26 +2371,43 @@ async function writePending(idx) {
   }
 }
 
-// Scrive tutte le pending su GS
-async function writeAllPending() {
-  if (!pendingTx.length) return;
-  toast(`↑ Scrittura ${pendingTx.length} transazioni...`, 'info');
-  const toWrite = [...pendingTx];
-  let written = 0;
-  for (const p of toWrite) {
-    try {
-      await gsFetch('write', { rows: [toGsRow(p)] });
-      const t = { ...p, _pending: false, data: parseD(p.dataStr || p.data) };
-      allTx.push(t);
-      csvTx.push(t);
-      written++;
-    } catch(e) { console.warn('Errore scrittura:', e); }
+// Scrive su GS le pending indicate per id. Rimuove da pendingTx solo quelle scritte
+// davvero (prima writeAllPending faceva slice(written): se una scrittura a metà
+// falliva, venivano tolte dalla lista le righe sbagliate).
+let _writingPending = false;
+async function writePendingByIds(ids) {
+  if (_writingPending) return;
+  const toWrite = pendingTx.filter(p => ids.includes(p.id));
+  if (!toWrite.length) return;
+  _writingPending = true;
+  toast(`↑ Scrittura ${toWrite.length} transazioni...`, 'info');
+  const done = new Set();
+  try {
+    for (const p of toWrite) {
+      try {
+        await gsFetch('write', { rows: [toGsRow(p)] });
+        const t = { ...p, _pending: false, data: parseD(p.dataStr || p.data) };
+        allTx.push(t);
+        csvTx.push(t);
+        done.add(p.id);
+      } catch(e) { console.warn('Errore scrittura:', e); }
+    }
+  } finally {
+    _writingPending = false;
+    pendingTx = pendingTx.filter(p => !done.has(p.id));
+    savePending();
+    const failed = toWrite.length - done.size;
+    toast(`✓ ${done.size} transazioni scritte su GS` + (failed ? ` · ${failed} non scritte (riprova)` : ''), failed ? 'ko' : 'ok');
+    applyFilters();
   }
-  pendingTx = pendingTx.slice(written);
-  savePending();
-  toast(`✓ ${written} transazioni scritte su GS`, 'ok');
-  applyFilters();
 }
+
+// Scrive tutte le pending su GS
+function writeAllPending() { return writePendingByIds(pendingTx.map(p => p.id)); }
+
+// Scrive solo le pending visibili nella pagina corrente della tabella
+let pagePendingIds = [];
+function writePagePending() { return writePendingByIds([...pagePendingIds]); }
 
 function renderPag() {
   const tot = Math.ceil(filteredTx.length/PAGE);

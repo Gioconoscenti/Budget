@@ -1319,7 +1319,7 @@ async function gsFetch(action, payload) {
   if (!res.ok) throw new Error('GS HTTP ' + res.status);
   const text = await res.text();
   try { return JSON.parse(text); }
-  catch { return { ok: true }; }
+  catch { return { ok: true, _raw: text }; }
 }
 
 const gsGet  = (action)          => gsCall(action);
@@ -2472,7 +2472,9 @@ function renderBanks() {
       <div class="bank-head">
         <div class="bank-name">${b.flag} ${b.name}</div>
         ${connected
-          ? `<span class="sync-badge">● CONNESSO</span>`
+          ? (sess.accounts?.length
+              ? `<span class="sync-badge">● CONNESSO</span>`
+              : `<span class="sync-badge warn">⚠ NESSUN CONTO</span>`)
           : `<span class="sync-badge warn">○ NON CONNESSO</span>`}
       </div>
       <div class="bank-meta">${b.note}</div>
@@ -2518,6 +2520,30 @@ async function connectBank(bankId) {
 async function syncBank(bankId) {
   const sess = activeSessions.find(s => s.bankId === bankId);
   if (!sess || !workerUrl) return;
+  // Sessione senza conti: la risposta di Enable Banking al callback può non contenerli
+  // ancora (succede con Postepay). Li richiediamo al Worker tramite l'id di sessione.
+  if (!(sess.accounts || []).length && sess.sessionId) {
+    try {
+      const r = await fetch(`${workerUrl}/accounts?sessionId=${encodeURIComponent(sess.sessionId)}`);
+      const d = await r.json();
+      console.log('[syncBank] conti recuperati da /accounts:', d);
+      const uids = (d.accounts || []).map(a => typeof a === 'string' ? a : a?.uid).filter(Boolean);
+      if (uids.length) {
+        sess.accounts = uids;
+        await gsSaveSession(sess);
+        logSync(`${BANKS[bankId].name}: recuperati ${uids.length} conto/i dalla sessione`);
+      } else if (d.error) {
+        logSync(`${BANKS[bankId].name}: recupero conti fallito — ${d.error}`);
+      }
+    } catch (e) { console.warn('[syncBank] recupero conti fallito:', e); }
+  }
+  // Ancora nessun conto: prima il ciclo sotto non faceva nulla e il sync risultava
+  // "riuscito" con 0 nuove transazioni, nascondendo il problema.
+  if (!(sess.accounts || []).length) {
+    logSync(`${BANKS[bankId].name}: nessun conto autorizzato nella sessione — riconnetti`);
+    toast(`${BANKS[bankId].name}: la connessione non contiene nessun conto. Disconnetti e riconnetti, selezionando il conto/la carta nella pagina di consenso della banca.`, 'ko');
+    return;
+  }
   const btn = document.getElementById('btn-sync-' + bankId);
   if (btn) { btn.disabled = true; btn.textContent = '↻ Sync…'; }
 
@@ -2544,7 +2570,7 @@ async function syncBank(bankId) {
       });
       const nuove = filterNew(candidates);
       nuove.forEach(r => pendingTx.push(r));
-      added = nuove.length;
+      added += nuove.length;
     }
     // Aggiorna last sync
     sess.lastSync = new Date().toLocaleString('it-IT');
@@ -2601,6 +2627,13 @@ async function handleOAuthCallback() {
   await gsSaveSession(sessionData);
 
   cleanup();
+  console.log('[OAuth] callback', bank, 'accounts raw:', accountsRaw);
+  if (!accounts.length) {
+    logSync(`${BANKS[bank]?.name || bank}: connesso ma senza conti autorizzati (accounts=${accountsRaw || 'assente'})`);
+    toast(`${BANKS[bank]?.name || bank}: autenticazione riuscita ma la banca non ha condiviso nessun conto. Riprova selezionando il conto/la carta nella pagina di consenso.`, 'ko');
+    go('banche', document.getElementById('nav-banche'));
+    return;
+  }
   toast(`✓ ${BANKS[bank]?.name || bank} connesso! Avvio sincronizzazione…`, 'ok');
   logSync(`${BANKS[bank]?.name || bank}: connesso`);
 
@@ -2730,13 +2763,25 @@ async function processPostepayScreenshots() {
   toast('Elaborazione screenshot Postepay…', 'info');
   try {
     const res = await gsCall('processPostepay', {});
-    const added = res.added || 0;
+    console.log('[processPostepay] risposta GS:', res);
+    // Prima si trattava ogni risposta senza "added" (errore dello script, azione
+    // sconosciuta, pagina HTML di errore/timeout di Apps Script) come "0 nuove":
+    // il vero motivo del fallimento restava invisibile.
+    if (res.error || res.ok === false) throw new Error(res.error || res.message || 'errore lato Apps Script');
+    if (typeof res.added !== 'number') {
+      const raw = (res._raw || JSON.stringify(res)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+      throw new Error('risposta inattesa da Apps Script: ' + raw);
+    }
+    const added = res.added;
     localStorage.setItem('bp_last_postepay_import', new Date().toISOString());
     if (added > 0) {
       toast(`✓ ${added} transazioni Postepay scritte su GS — ricarico...`, 'ok');
       await gsLoad();
     } else {
-      toast('Elaborazione completata — nessuna nuova transazione (o già presenti su GS)', 'info');
+      // Mostra gli eventuali dettagli restituiti dallo script (file letti, scartati, ecc.)
+      const extra = Object.entries(res).filter(([k]) => !['ok','added','_raw'].includes(k))
+        .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+      toast('Elaborazione completata — nessuna nuova transazione' + (extra ? ' (' + extra.slice(0, 200) + ')' : ' (o già presenti su GS)'), 'info');
     }
   } catch(e) {
     toast('Errore: ' + e.message, 'ko');

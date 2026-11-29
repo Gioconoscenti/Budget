@@ -617,6 +617,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <div class="tbl-bar">
         <span style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600">Transazioni</span>
         <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+          <select class="fb" id="stato-f" onchange="applyFilters()" title="Stato approvazione"><option value="">Tutti gli stati</option><option value="pending">Solo da approvare</option><option value="approvate">Solo approvate</option></select>
           <select class="fb" id="tipo-f" onchange="applyFilters()"><option value="">Tutti i tipi</option><option value="entrata">Entrata</option><option value="uscita">Uscita</option></select>
           <select class="fb" id="cat-f"  onchange="applyFilters()"><option value="">Tutte le tipologie</option></select>
           <select class="fb" id="cnt-f"  onchange="applyFilters()"><option value="">Tutti i conti</option></select>
@@ -1773,7 +1774,7 @@ function resetFilters() {
   const srcSel = document.getElementById('g-src-sel');
   if (srcSel) srcSel.value = '';
 
-  ['tipo-f','cat-f','cnt-f','src-f'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['stato-f','tipo-f','cat-f','cnt-f','src-f'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['tx-q','date-from','date-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 
   setAcquirente('');
@@ -2221,8 +2222,10 @@ function renderTx() {
   };
 
   // Unisci pending filtrate + transazioni normali filtrate, ordina per data desc
-  const fp = pendingTx.filter(matchFilter);
-  const fn = filteredTx.filter(matchFilter);
+  // Filtro stato: solo da approvare (pending) / solo già scritte su GS
+  const statoF = document.getElementById('stato-f')?.value || '';
+  const fp = statoF === 'approvate' ? [] : pendingTx.filter(matchFilter);
+  const fn = statoF === 'pending'   ? [] : filteredTx.filter(matchFilter);
 
   // Merge ordinato per data desc
   const allRows = [

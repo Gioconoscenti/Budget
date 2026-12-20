@@ -613,7 +613,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
         <div style="flex:1;min-width:200px">
           <div class="card-ttl">Andamento di una categoria</div>
-          <div class="card-sub">Spesa nel tempo, raggruppata come sopra (mese / trimestre / anno). Ignora il filtro periodo: mostra tutto lo storico</div>
+          <div class="card-sub">Spesa nel tempo, raggruppata come sopra (mese / trimestre / anno), nel periodo selezionato</div>
         </div>
         <select class="fb" id="trend-cat" onchange="renderCatTrend()" style="min-width:200px" aria-label="Categoria da analizzare"></select>
       </div>
@@ -1128,8 +1128,8 @@ function autoCateg(desc, importo) {
 // ── UI REGOLE ────────────────────────────────────────────────
 function buildTipOptionsStatic(current) { return buildTipOptions(current); }
 
-// Opzioni per i filtri categoria: per ogni categoria con sottocategorie un gruppo con
-// "Tutta la categoria" (valore "cat:X") + le singole sottocategorie; solo tipologie presenti in rows
+// Opzioni per i filtri categoria: per ogni categoria con sottocategorie l'opzione
+// della categoria intera (valore "cat:X") + le singole sottocategorie; solo tipologie presenti in rows
 function buildCatFilterOptions(rows, current) {
   const tree = {};
   rows.forEach(r => {
@@ -1138,11 +1138,13 @@ function buildCatFilterOptions(rows, current) {
     tree[cat] = tree[cat] || new Set();
     if (sub) tree[cat].add(sub);
   });
-  const opt = (v, l) => `<option value="${v}" ${v===current?'selected':''}>${l}</option>`;
+  const opt = (v, l, st = '') => `<option value="${v}" ${v===current?'selected':''}${st ? ` style="${st}"` : ''}>${l}</option>`;
+  // Niente optgroup (l'intestazione non è selezionabile): la categoria stessa è un'opzione
+  // che seleziona tutte le sue sottocategorie, e le sottocategorie seguono rientrate.
   return Object.keys(tree).sort((a,b)=>a.localeCompare(b,'it')).map(cat => {
     const subs = [...tree[cat]].sort((a,b)=>a.localeCompare(b,'it'));
     if (!subs.length) return opt(cat, cat);
-    return `<optgroup label="${cat}">${opt('cat:'+cat, cat + ' (tutte)')}${subs.map(s => opt(joinTip(cat, s), s)).join('')}</optgroup>`;
+    return opt('cat:'+cat, cat, 'font-weight:700') + subs.map(s => opt(joinTip(cat, s), '\u00a0\u00a0\u00a0\u00a0' + s)).join('');
   }).join('');
 }
 
@@ -1790,8 +1792,23 @@ function applyMonths() {
   applyFilters();
 }
 
-function applyFilters() {
+// Filtro periodo globale (preset, anno, mesi): condiviso da applyFilters e dall'andamento categoria
+function inPeriod(d) {
   const now = new Date();
+  if (period === 'thismonth') {
+    if (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth()) return false;
+  } else if (period === 'lastmonth') {
+    const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    if (d.getFullYear() !== lm.getFullYear() || d.getMonth() !== lm.getMonth()) return false;
+  } else if (period === 'thisyear') {
+    if (d.getFullYear() !== now.getFullYear()) return false;
+  }
+  if (yearF && d.getFullYear() !== parseInt(yearF)) return false;
+  if (selectedMonths.size > 0 && !selectedMonths.has(d.getMonth() + 1)) return false;
+  return true;
+}
+
+function applyFilters() {
   const tipo = document.getElementById('tipo-f')?.value || '';
   const cat  = document.getElementById('cat-f')?.value  || '';
   const cnt  = document.getElementById('cnt-f')?.value  || '';
@@ -1804,21 +1821,8 @@ function applyFilters() {
     const d = r.data;
     if (!d || !(d instanceof Date) || isNaN(d)) return false;
 
-    // ── Filtro periodo preset ──
-    if (period === 'thismonth') {
-      if (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth()) return false;
-    } else if (period === 'lastmonth') {
-      const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      if (d.getFullYear() !== lm.getFullYear() || d.getMonth() !== lm.getMonth()) return false;
-    } else if (period === 'thisyear') {
-      if (d.getFullYear() !== now.getFullYear()) return false;
-    }
-
-    // ── Filtro anno libero (select Anno…) ──
-    if (yearF && d.getFullYear() !== parseInt(yearF)) return false;
-
-    // ── Filtro mesi multipli — si applica SEMPRE come filtro aggiuntivo ──
-    if (selectedMonths.size > 0 && !selectedMonths.has(d.getMonth() + 1)) return false;
+    // ── Periodo: preset, anno libero, mesi multipli ──
+    if (!inPeriod(d)) return false;
 
     // ── Range date manuale ──
     if (dateFrom) { const df = parseD(dateFrom); if (df && d < df) return false; }
@@ -2214,6 +2218,7 @@ function renderCatTrend() {
   const sel = document.getElementById('trend-cat');
   if (!sel) return;
   const base = allTx.filter(r => r.tipo === 'uscita' && r.data instanceof Date && !isNaN(r.data)
+    && inPeriod(r.data)
     && (!contoG || r.conto === contoG)
     && (!acquirenteG || (r.acquirente||'').toLowerCase() === acquirenteG)
     && (!sourceG || r.source === sourceG));
@@ -2259,8 +2264,8 @@ function renderCatTrend() {
        <span>${rows.length} transazioni</span>`
     : 'Nessuna spesa per questa categoria con i filtri attuali.';
 
-  mk('ch-cat-trend', 'bar', { labels: lbl, datasets: [
-    { label: 'Spesa', data: vals, backgroundColor: 'rgba(245,91,106,.6)', borderColor: '#f55b6a', borderWidth: 1.5, borderRadius: 4, borderSkipped: false, order: 2 },
+  mk('ch-cat-trend', 'line', { labels: lbl, datasets: [
+    { label: 'Spesa', data: vals, borderColor: '#f55b6a', backgroundColor: 'rgba(245,91,106,.12)', borderWidth: 2, fill: true, tension: .3, cubicInterpolationMode: 'monotone', pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#f55b6a', order: 2 },
     { label: 'Media', data: vals.map(() => +avg.toFixed(2)), type: 'line', borderColor: '#e88c4a', borderDash: [5,4], borderWidth: 1.5, pointRadius: 0, fill: false, order: 1 }
   ]}, { scales: AX, plugins: { legend: { labels: { color: '#c8ccdf', font: { size: 9 } } } } });
 }

@@ -737,7 +737,7 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
           </div>
           <div>
             <label style="font-size:9px;color:var(--muted);display:block;margin-bottom:4px">NOTE</label>
-            <input class="sbox" id="inv-f-note" placeholder="opzionale" style="width:100%">
+            <input class="sbox" id="inv-f-note" placeholder="opzionale" style="width:100%" title="Per un mutuo aggiornato in automatico: importo = residuo a una data, e nella nota {piano: rata 671,30; tasso 3,30; giorno 1; dal 31/12/2025}">
           </div>
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
@@ -3646,16 +3646,42 @@ function parseInvTipo(tipo) {
   r.storico = storico;
   return r;
 }
+// Debiti con piano di ammortamento (rata costante, francese): nella nota si scrive
+//   {piano: rata 671,30; tasso 3,30; giorno 1; dal 31/12/2025}
+// e l'importo è il residuo alla data "dal". L'app scala da sola le rate scadute fino a oggi.
+const PIANO_RE = /\{piano:\s*rata\s*([\d.,]+);\s*tasso\s*([\d.,]+);\s*giorno\s*(\d{1,2});\s*dal\s*(\d{2})\/(\d{2})\/(\d{4})\}/i;
+function pianoResiduo(base, note, oggi = new Date()) {
+  const m = PIANO_RE.exec(note || '');
+  if (!m) return null;
+  const n = s => s.includes(',') ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : parseFloat(s);
+  const rata = n(m[1]), i = n(m[2]) / 100 / 12, g = Math.min(+m[3], 28);
+  const dal = new Date(+m[6], +m[5] - 1, +m[4]);
+  const d = new Date(dal.getFullYear(), dal.getMonth(), g);
+  if (d <= dal) d.setMonth(d.getMonth() + 1);
+  let r = base, k = 0;
+  while (d <= oggi && r > 0) {
+    const interessi = Math.round(r * i * 100) / 100;
+    r = Math.max(0, Math.round((r - (rata - interessi)) * 100) / 100);
+    k++; d.setMonth(d.getMonth() + 1);
+  }
+  return { residuo: r, rate: k, dal: `${m[4]}/${m[5]}/${m[6]}` };
+}
 const mapInvRow = r => {
   const { classe, voce, storico } = parseInvTipo(r.tipo || '');
+  const note = r.note || '';
+  let importo = parseFloat(r.importo) || 0, auto = null;
+  if (!storico && classe === 'Debiti') {
+    auto = pianoResiduo(importo, note);
+    if (auto) importo = auto.residuo;
+  }
   return {
     intestatario: r.intestatario || '',
     sede:         r.sede         || '',
-    importo:      parseFloat(r.importo) || 0,
+    importo,
     anno:         r.anno         || '',
     tipo:         r.tipo         || '',
-    classe, voce, storico,
-    note:         r.note         || '',
+    classe, voce, storico, auto,
+    note:         auto ? (note.replace(PIANO_RE, '').trim() + ` · aggiornato in automatico (${auto.rate} rate pagate dal ${auto.dal})`).replace(/^ · /, '') : note,
     _idx:         parseInt(r._idx)
   };
 };

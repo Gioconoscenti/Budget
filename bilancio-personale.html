@@ -680,6 +680,15 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
       <div class="card"><div class="card-ttl">Per sede</div><div style="height:220px"><canvas id="ch-inv-anno"></canvas></div></div>
     </div>
 
+    <!-- Storico: fotografie al 31/12 (voci con tipo "Storico - Classe - Voce") -->
+    <div class="card" id="inv-sto-card" style="margin-bottom:16px;display:none">
+      <div class="card-ttl">Andamento del patrimonio</div>
+      <div class="card-sub">Situazione al 31/12 di ogni anno (fonte: DSU ISEE ed estratti) e situazione attuale</div>
+      <div style="height:260px"><canvas id="ch-inv-sto"></canvas></div>
+      <div class="tbl-wrap" style="margin-top:14px"><table id="inv-sto-table" style="width:100%;border-collapse:collapse;font-size:10px;font-family:'Space Mono',monospace"></table></div>
+      <div id="inv-sto-det" style="margin-top:10px"></div>
+    </div>
+
     <!-- Tabella + form aggiunta -->
     <div class="card">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
@@ -731,7 +740,10 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
             <input class="sbox" id="inv-f-note" placeholder="opzionale" style="width:100%">
           </div>
         </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end">
+        <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+          <label style="font-size:9px;color:var(--muted);margin-right:auto;display:flex;align-items:center;gap:6px;cursor:pointer" title="La voce non entra nel patrimonio attuale: è il valore al 31/12 dell'anno indicato e alimenta l'andamento storico">
+            <input type="checkbox" id="inv-f-sto"> Valore storico al 31/12 dell'anno
+          </label>
           <button class="btn ghost sm" onclick="toggleInvForm()">Annulla</button>
           <button class="btn sm" onclick="addInvestimento()">Salva su GS</button>
         </div>
@@ -3624,19 +3636,25 @@ function toggleInvForm() {
 const PAT_CLASSES = ['Liquidità', 'Investimenti', 'Previdenza', 'Immobili', 'Debiti'];
 const PAT_ASSETS  = PAT_CLASSES.filter(c => c !== 'Debiti');
 const PAT_COLORS  = { 'Liquidità':'#00c896', 'Investimenti':'#5b6af5', 'Previdenza':'#b07cf0', 'Immobili':'#e8b84a', 'Debiti':'#f0485a' };
+// Le voci storiche hanno tipo "Storico - Classe - Voce": sono la fotografia al 31/12
+// dell'anno indicato e non entrano nel patrimonio attuale, solo nell'andamento.
 function parseInvTipo(tipo) {
-  const { cat, sub } = splitTip(tipo);
-  return PAT_CLASSES.includes(cat) ? { classe: cat, voce: sub || cat } : { classe: 'Investimenti', voce: tipo || '—' };
+  let { cat, sub } = splitTip(tipo);
+  let storico = false;
+  if (cat === 'Storico') { storico = true; tipo = sub; ({ cat, sub } = splitTip(sub)); }
+  const r = PAT_CLASSES.includes(cat) ? { classe: cat, voce: sub || cat } : { classe: 'Investimenti', voce: tipo || '—' };
+  r.storico = storico;
+  return r;
 }
 const mapInvRow = r => {
-  const { classe, voce } = parseInvTipo(r.tipo || '');
+  const { classe, voce, storico } = parseInvTipo(r.tipo || '');
   return {
     intestatario: r.intestatario || '',
     sede:         r.sede         || '',
     importo:      parseFloat(r.importo) || 0,
     anno:         r.anno         || '',
     tipo:         r.tipo         || '',
-    classe, voce,
+    classe, voce, storico,
     note:         r.note         || '',
     _idx:         parseInt(r._idx)
   };
@@ -3681,6 +3699,11 @@ async function addInvestimento() {
   const voce   = (document.getElementById('inv-f-tipo')?.value || '').trim();
   if (voce.includes(' - ')) { toast('Non usare " - " nel nome della voce', 'ko'); return; }
   row.tipo = joinTip(classe, voce || classe);
+  const storico = document.getElementById('inv-f-sto')?.checked;
+  if (storico) {
+    if (!/^\d{4}$/.test(row.anno)) { toast('Per un valore storico indica l\'anno (es. 2024)', 'ko'); return; }
+    row.tipo = 'Storico - ' + row.tipo;
+  }
   if (!row.intestatario || !row.importo) { toast('Intestatario e importo obbligatori', 'ko'); return; }
   try {
     await gsCall('addInv', { row });
@@ -3690,6 +3713,7 @@ async function addInvestimento() {
     ['inv-f-int','inv-f-imp','inv-f-anno','inv-f-tipo','inv-f-note'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
+    const stoCb = document.getElementById('inv-f-sto'); if (stoCb) stoCb.checked = false;
     await loadInv();
   } catch(e) {
     toast('Errore: ' + e.message, 'ko');
@@ -3699,7 +3723,9 @@ async function addInvestimento() {
 async function deleteInvestimento(idx) {
   if (!confirm('Eliminare questa voce del patrimonio?')) return;
   try {
-    await gsCall('deleteInv', { idx });
+    // getInv numera le righe da 1, mentre deleteInv cancella la riga idx+1:
+    // senza la correzione verrebbe eliminata la voce successiva (verificato sul foglio)
+    await gsCall('deleteInv', { idx: idx - 1 });
     toast('✓ Eliminato', 'ok');
     await loadInv();
   } catch(e) {
@@ -3709,15 +3735,17 @@ async function deleteInvestimento(idx) {
 
 function renderInv() {
   if (!invData.length) return;
+  const cur = invData.filter(r => !r.storico);
 
   // ── TOTALI ────────────────────────────────────────────────────
   const sign = r => r.classe === 'Debiti' ? -r.importo : r.importo;
   const byClass = Object.fromEntries(PAT_CLASSES.map(c => [c, 0]));
-  invData.forEach(r => { byClass[r.classe] += r.importo; });
+  cur.forEach(r => { byClass[r.classe] += r.importo; });
   const attivo = PAT_ASSETS.reduce((s, c) => s + byClass[c], 0);
   const netto  = attivo - byClass['Debiti'];
   // La previdenza complementare è patrimonio, ma vincolato fino alla pensione
   const disponibile = netto - byClass['Previdenza'];
+  renderInvStorico(byClass);
 
   // ── KPI ───────────────────────────────────────────────────────
   const kpiEl = document.getElementById('inv-kpi');
@@ -3750,7 +3778,7 @@ function renderInv() {
 
   // Netto per intestatario (debiti sottratti)
   const byInt = {};
-  invData.forEach(r => { byInt[r.intestatario] = (byInt[r.intestatario]||0) + sign(r); });
+  cur.forEach(r => { byInt[r.intestatario] = (byInt[r.intestatario]||0) + sign(r); });
   const intE = Object.entries(byInt).sort((a,b)=>b[1]-a[1]);
   mk('ch-inv-int', 'doughnut', {
     labels: intE.map(e=>e[0]),
@@ -3764,12 +3792,12 @@ function renderInv() {
 
   // Dettaglio per voce, colorato per classe (debiti in negativo)
   const byVoce = {};
-  invData.forEach(r => { const k = r.classe + '|' + r.voce; byVoce[k] = (byVoce[k]||0) + sign(r); });
+  cur.forEach(r => { const k = r.classe + '|' + r.voce; byVoce[k] = (byVoce[k]||0) + sign(r); });
   const voceE = Object.entries(byVoce).sort((a,b)=>b[1]-a[1]);
   hBar('ch-inv-sede', voceE.map(([k,v]) => [k.split('|')[1], v]), voceE.map(([k]) => PAT_COLORS[k.split('|')[0]] + 'cc'));
 
   const bySede = {};
-  invData.forEach(r => { bySede[r.sede||'—'] = (bySede[r.sede||'—']||0) + sign(r); });
+  cur.forEach(r => { bySede[r.sede||'—'] = (bySede[r.sede||'—']||0) + sign(r); });
   const sedeE = Object.entries(bySede).sort((a,b)=>b[1]-a[1]);
   hBar('ch-inv-anno', sedeE, pal(sedeE.length));
 
@@ -3778,7 +3806,7 @@ function renderInv() {
   if (!tbody) return;
   let rows_html = '';
   PAT_CLASSES.forEach(cls => {
-    const rows = invData.filter(r => r.classe === cls).sort((a,b) => b.importo - a.importo);
+    const rows = cur.filter(r => r.classe === cls).sort((a,b) => b.importo - a.importo);
     if (!rows.length) return;
     const neg = cls === 'Debiti';
     rows_html += `<tr style="background:var(--s2)">
@@ -3808,6 +3836,77 @@ function renderInv() {
   </tr>`;
 
   tbody.innerHTML = rows_html;
+}
+
+// Andamento: una colonna per ogni anno con voci storiche + "Oggi" (voci attuali)
+function renderInvStorico(byClassNow) {
+  const card = document.getElementById('inv-sto-card');
+  const sto = invData.filter(r => r.storico && /^\d{4}$/.test(String(r.anno)));
+  if (!card) return;
+  if (!sto.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  const years = [...new Set(sto.map(r => String(r.anno)))].sort();
+  const cols = [...years, 'Oggi'];
+  const tot = {};   // tot[col][classe]
+  years.forEach(y => { tot[y] = Object.fromEntries(PAT_CLASSES.map(c => [c, 0])); });
+  sto.forEach(r => { tot[String(r.anno)][r.classe] += r.importo; });
+  tot['Oggi'] = byClassNow;
+  const netOf = t => PAT_ASSETS.reduce((s, c) => s + t[c], 0) - t['Debiti'];
+  const labels = cols.map(c => c === 'Oggi' ? 'Oggi' : '31/12/' + c);
+
+  const datasets = PAT_CLASSES.filter(c => cols.some(k => tot[k][c])).map(c => ({
+    type: 'bar', label: c, stack: 'p',
+    data: cols.map(k => c === 'Debiti' ? -tot[k][c] : tot[k][c]),
+    backgroundColor: PAT_COLORS[c] + 'cc', borderRadius: 3, borderSkipped: false
+  }));
+  datasets.push({ type: 'line', label: 'Patrimonio netto', data: cols.map(k => netOf(tot[k])),
+    borderColor: '#ffffff', backgroundColor: '#ffffff', borderWidth: 2, pointRadius: 3, tension: .25 });
+  mk('ch-inv-sto', 'bar', { labels, datasets }, {
+    scales: { x: { ...AX.x, stacked: true }, y: { ...AX.y, stacked: true } }
+  });
+
+  // Tabella pivot classe × anno
+  const th = 'padding:7px 9px;background:var(--s2);color:var(--muted);font-size:8px;letter-spacing:1px;border-bottom:1px solid var(--border);text-align:right';
+  const td = 'padding:6px 9px;text-align:right;border-bottom:1px solid var(--border2)';
+  let h = `<thead><tr><th style="${th};text-align:left">CLASSE</th>${labels.map((l, i) =>
+    `<th style="${th}">${cols[i] === 'Oggi' ? 'OGGI' : `<a href="#" onclick="showInvStoDet('${cols[i]}');return false" style="color:inherit" title="Mostra le voci">${l}</a>`}</th>`).join('')}</tr></thead><tbody>`;
+  PAT_CLASSES.forEach(c => {
+    if (!cols.some(k => tot[k][c])) return;
+    const neg = c === 'Debiti';
+    h += `<tr><td style="${td};text-align:left;color:${PAT_COLORS[c]};font-weight:700">${c}</td>${cols.map(k =>
+      `<td style="${td};color:${neg ? 'var(--red)' : 'var(--text)'}">${tot[k][c] ? (neg ? '− ' : '') + eur(tot[k][c]) : '—'}</td>`).join('')}</tr>`;
+  });
+  h += `<tr><td style="${td};text-align:left;font-weight:700">NETTO</td>${cols.map((k, i) => {
+    const n = netOf(tot[k]), p = i ? netOf(tot[cols[i - 1]]) : null;
+    const d = p === null ? '' : `<div style="font-size:8px;color:${n >= p ? 'var(--acc2)' : 'var(--red)'}">${n >= p ? '+' : '−'} ${eur(Math.abs(n - p))}</div>`;
+    return `<td style="${td};font-weight:700;color:${n >= 0 ? 'var(--acc2)' : 'var(--red)'}">${eur(n)}${d}</td>`;
+  }).join('')}</tr></tbody>`;
+  document.getElementById('inv-sto-table').innerHTML = h;
+  const det = document.getElementById('inv-sto-det');
+  if (det && det.dataset.year && !years.includes(det.dataset.year)) det.innerHTML = '';
+  else if (det && det.dataset.year) showInvStoDet(det.dataset.year);
+}
+
+function showInvStoDet(year) {
+  const det = document.getElementById('inv-sto-det');
+  if (!det) return;
+  det.dataset.year = year;
+  const rows = invData.filter(r => r.storico && String(r.anno) === String(year))
+    .sort((a, b) => PAT_CLASSES.indexOf(a.classe) - PAT_CLASSES.indexOf(b.classe) || b.importo - a.importo);
+  det.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
+      <div style="font-size:10px;font-weight:700">Voci al 31/12/${year}</div>
+      <button class="btn ghost sm" style="margin-left:auto;font-size:9px;padding:3px 8px" onclick="const d=document.getElementById('inv-sto-det');d.innerHTML='';d.dataset.year=''">Chiudi</button>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:10px;font-family:'Space Mono',monospace">${rows.map(r => {
+      const neg = r.classe === 'Debiti';
+      return `<tr style="border-bottom:1px solid var(--border2)">
+        <td style="padding:5px 8px;color:${PAT_COLORS[r.classe]}">${r.classe}</td>
+        <td style="padding:5px 8px"><span class="badge">${r.voce}</span></td>
+        <td style="padding:5px 8px;color:var(--muted2)">${r.intestatario}</td>
+        <td style="padding:5px 8px;text-align:right;color:${neg ? 'var(--red)' : 'var(--acc2)'}">${neg ? '− ' : ''}${eur(r.importo)}</td>
+        <td style="padding:5px 8px;color:var(--muted);font-size:9px">${r.note || '—'}</td>
+        <td style="padding:5px 8px;text-align:center"><button class="btn danger sm" style="padding:3px 8px;font-size:9px" onclick="deleteInvestimento(${r._idx})" aria-label="Elimina voce">✕</button></td>
+      </tr>`; }).join('')}</table>`;
 }
 
 

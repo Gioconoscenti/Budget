@@ -464,7 +464,6 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
   <div class="nav-section">
     <div class="nav-lbl">DATI</div>
     <button class="nav-btn" onclick="go('banche',this)" id="nav-banche" title="Banche"><span class="ico">◫</span><span class="lbl">Banche</span></button>
-    <button class="nav-btn" onclick="go('importa',this)" title="Importa CSV"><span class="ico">↓</span><span class="lbl">Importa CSV</span></button>
     <button class="nav-btn" onclick="go('regole',this)" title="Regole"><span class="ico">⚙</span><span class="lbl">Regole</span></button>
   </div>
   <div class="nav-foot">
@@ -800,75 +799,76 @@ tbody tr:hover{background:rgba(91,106,245,.04);}
         <span style="color:var(--muted)">Nessuna attività registrata.</span>
       </div>
     </div>
-  </div>
 
-  <!-- ── IMPORTA CSV ────────────────────────────────────────── -->
-  <div class="section" id="sec-importa">
-    <div class="card" style="margin-bottom:16px;border:1px solid rgba(91,106,245,.3)">
-      <div class="card-ttl">📷 Screenshot Postepay</div>
-      <div class="card-sub">Carica gli screenshot nella cartella Drive dedicata, poi clicca Elabora</div>
-      <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <button class="btn" id="btn-postepay-ocr" onclick="processPostepayScreenshots()">📷 Elabora screenshot</button>
-        <span style="font-size:10px;color:var(--muted)">Le transazioni appariranno in Transazioni come nuove da approvare</span>
-      </div>
-      <div id="postepay-status" style="margin-top:10px;font-size:10px;color:var(--muted2)"></div>
-    </div>
-    <div class="card">
-      <div class="card-ttl">Importa CSV</div>
-      <div class="card-sub">Carica il file esportato dall'area personale Mediolanum o Postepay</div>
-      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
-           ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
-        <div class="ico2">📥</div>
-        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:600;margin-bottom:6px">Trascina il file CSV qui</div>
-        <div style="font-size:10px;color:var(--muted)">oppure clicca per selezionare · Mediolanum: Area Personale → Conto → Movimenti → Esporta</div>
-      </div>
-      <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFile(event)">
-
-      <div class="csv-cfg">
-        <div class="inp-grp"><label>Colonna Data</label><input id="colData" value="Data Operazione" placeholder="es: Data Operazione, Data valuta"></div>
-        <div class="inp-grp"><label>Colonna Descrizione</label><input id="colDesc" value="Descrizione" placeholder="es: Descrizione, Causale"></div>
-        <div class="inp-grp"><label>Colonna Importo</label><input id="colImporto" value="Importo" placeholder="es: Importo, Dare/Avere"></div>
-        <div class="inp-grp"><label>Colonna Tipologia (opz.)</label><input id="colTipologia" value="Tipologia" placeholder="lascia vuoto per auto-detect"></div>
-        <div class="inp-grp"><label>Colonna Conto (opz.)</label><input id="colConto" value="Conto" placeholder="es: Conto"></div>
-        <div class="inp-grp"><label>Colonna Budget (opz.)</label><input id="colBudget" value="Budget" placeholder="es: Budget"></div>
-        <div class="inp-grp"><label>Separatore</label>
-          <select id="csvSep">
-            <option value="&#9;">Tab</option>
-            <option value=";">Punto e virgola ( ; )</option>
-            <option value=",">Virgola ( , )</option>
-          </select>
+    <!-- Import transazioni (CSV e screenshot Postepay): uso occasionale, chiuso di default -->
+    <details id="import-tx" style="margin-top:16px" ontoggle="if(this.open){renderSrcSummary();renderPostepayStatus();}">
+      <summary style="cursor:pointer;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;padding:10px 0;color:var(--text)">↓ Import transazioni <span style="font-family:'Space Mono',monospace;font-size:10px;font-weight:400;color:var(--muted)">· CSV e screenshot Postepay</span></summary>
+      <div class="card" style="margin-bottom:16px;border:1px solid rgba(91,106,245,.3)">
+        <div class="card-ttl">📷 Screenshot Postepay</div>
+        <div class="card-sub">Carica gli screenshot nella cartella Drive dedicata, poi clicca Elabora</div>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <button class="btn" id="btn-postepay-ocr" onclick="processPostepayScreenshots()">📷 Elabora screenshot</button>
+          <span style="font-size:10px;color:var(--muted)">Le transazioni appariranno in Transazioni come nuove da approvare</span>
         </div>
-        <div class="inp-grp"><label>Fonte (Acquirente)</label>
-          <select id="csvSrc" onchange="updateAcquirente(this.value)">
-            <option value="mediolanum">Mediolanum → Gioacchino</option>
-            <option value="postepay">Postepay → Alessandra</option>
-            <option value="csv">CSV generico</option>
+        <div id="postepay-status" style="margin-top:10px;font-size:10px;color:var(--muted2)"></div>
+      </div>
+      <div class="card">
+        <div class="card-ttl">Importa CSV</div>
+        <div class="card-sub">Carica il file esportato dall'area personale Mediolanum o Postepay</div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+             ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+          <div class="ico2">📥</div>
+          <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:600;margin-bottom:6px">Trascina il file CSV qui</div>
+          <div style="font-size:10px;color:var(--muted)">oppure clicca per selezionare · Mediolanum: Area Personale → Conto → Movimenti → Esporta</div>
+        </div>
+        <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFile(event)">
+
+        <div class="csv-cfg">
+          <div class="inp-grp"><label>Colonna Data</label><input id="colData" value="Data Operazione" placeholder="es: Data Operazione, Data valuta"></div>
+          <div class="inp-grp"><label>Colonna Descrizione</label><input id="colDesc" value="Descrizione" placeholder="es: Descrizione, Causale"></div>
+          <div class="inp-grp"><label>Colonna Importo</label><input id="colImporto" value="Importo" placeholder="es: Importo, Dare/Avere"></div>
+          <div class="inp-grp"><label>Colonna Tipologia (opz.)</label><input id="colTipologia" value="Tipologia" placeholder="lascia vuoto per auto-detect"></div>
+          <div class="inp-grp"><label>Colonna Conto (opz.)</label><input id="colConto" value="Conto" placeholder="es: Conto"></div>
+          <div class="inp-grp"><label>Colonna Budget (opz.)</label><input id="colBudget" value="Budget" placeholder="es: Budget"></div>
+          <div class="inp-grp"><label>Separatore</label>
+            <select id="csvSep">
+              <option value="&#9;">Tab</option>
+              <option value=";">Punto e virgola ( ; )</option>
+              <option value=",">Virgola ( , )</option>
+            </select>
+          </div>
+          <div class="inp-grp"><label>Fonte (Acquirente)</label>
+            <select id="csvSrc" onchange="updateAcquirente(this.value)">
+              <option value="mediolanum">Mediolanum → Gioacchino</option>
+              <option value="postepay">Postepay → Alessandra</option>
+              <option value="csv">CSV generico</option>
+            </select>
+          </div>
+        </div>
+        <!-- Conto manuale se non nel CSV -->
+        <div style="background:rgba(91,106,245,.06);border:1px solid rgba(91,106,245,.2);border-radius:8px;padding:12px 16px;margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span style="font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap">Conto (se assente nel CSV)</span>
+          <select id="contoManuale" class="fb" style="min-width:160px">
+            <option value="">— non specificare —</option>
+            <option value="ordinario">Ordinario</option>
+            <option value="straordinario">Straordinario</option>
           </select>
+          <span style="font-size:10px;color:var(--muted2)">Viene applicato alle righe senza colonna Conto compilata</span>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn" onclick="exportAllCSV()">↓ Esporta CSV</button>
+          <button class="btn sm" style="background:var(--acc2);color:#07080f" onclick="exportForSheets()">↓ Esporta per Google Sheets</button>
+          <button class="btn ghost sm" onclick="uploadToSheets()">↑ Carica tutto su GS</button>
         </div>
       </div>
-      <!-- Conto manuale se non nel CSV -->
-      <div style="background:rgba(91,106,245,.06);border:1px solid rgba(91,106,245,.2);border-radius:8px;padding:12px 16px;margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap">Conto (se assente nel CSV)</span>
-        <select id="contoManuale" class="fb" style="min-width:160px">
-          <option value="">— non specificare —</option>
-          <option value="ordinario">Ordinario</option>
-          <option value="straordinario">Straordinario</option>
-        </select>
-        <span style="font-size:10px;color:var(--muted2)">Viene applicato alle righe senza colonna Conto compilata</span>
-      </div>
-      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn" onclick="exportAllCSV()">↓ Esporta CSV</button>
-        <button class="btn sm" style="background:var(--acc2);color:#07080f" onclick="exportForSheets()">↓ Esporta per Google Sheets</button>
-        <button class="btn ghost sm" onclick="uploadToSheets()">↑ Carica tutto su GS</button>
-      </div>
-    </div>
 
-    <!-- Riepilogo fonti -->
-    <div class="card">
-      <div class="card-ttl">Riepilogo fonti dati</div>
-      <div class="card-sub">Transazioni caricate per origine</div>
-      <div id="src-summary"></div>
-    </div>
+      <!-- Riepilogo fonti -->
+      <div class="card">
+        <div class="card-ttl">Riepilogo fonti dati</div>
+        <div class="card-sub">Transazioni caricate per origine</div>
+        <div id="src-summary"></div>
+      </div>
+    </details>
   </div>
 
   <!-- ── REGOLE ──────────────────────────────────────────────── -->
@@ -1064,9 +1064,9 @@ const PAGE = 20;
 const TITLES = {
   overview:'Panoramica', flussi:'Flussi', categorie:'Categorie',
   transazioni:'Transazioni', investimenti:'Patrimonio',
-  banche:'Connessioni Bancarie', importa:'Importa CSV', regole:'Regole Categorizzazione', conto:'Conto Economico'
+  banche:'Connessioni Bancarie', regole:'Regole Categorizzazione', conto:'Conto Economico'
 };
-const HIDE_TOPBAR = new Set(['banche','importa','regole','conto','investimenti']);
+const HIDE_TOPBAR = new Set(['banche','regole','conto','investimenti']);
 
 let allTx = [], allInv = [], filteredTx = [];
 let apiTx  = [];   // caricati da Google Sheets
@@ -1529,7 +1529,6 @@ function go(id, btn) {
   document.getElementById('period-bar').style.display   = hideTop ? 'none' : '';
   document.getElementById('global-filters').style.display = hideTop ? 'none' : '';
   if (id === 'banche')   renderBanks();
-  else if (id === 'importa') { renderSrcSummary(); renderPostepayStatus(); }
   else if (id === 'regole')  { setTimeout(() => { renderKwRules(); renderBudRules(); }, 50); }
   else if (id === 'conto')   { setTimeout(renderConto, 50); }
   else if (id === 'investimenti') { loadInv(); }
@@ -1543,7 +1542,7 @@ function go(id, btn) {
 function normalizeRow(r, src) {
   let d = parseD(r.data);
   let imp = parseFloat(String(r.importo || 0).replace(',', '.').replace(/[^0-9.\-]/g, '')) || 0;
-  
+
   // Tipo importo: da colonna "Tipo importo" (Income/Expense/entrata/uscita) o dal segno
   let tipo = (r.tipo || r['tipo importo'] || r['Tipo importo'] || '').toLowerCase().trim();
   if (tipo === 'income') tipo = 'entrata';

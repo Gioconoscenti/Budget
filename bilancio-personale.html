@@ -1715,12 +1715,6 @@ function clearMonths() {
   applyFilters();
 }
 
-function applyMonths() {
-  // chiude il pannello e applica — anno rimane invariato
-  document.getElementById('mo-multi-panel').style.display = 'none';
-  applyFilters();
-}
-
 function toggleMoPanel(e) {
   e.stopPropagation();
   buildMoGrid();
@@ -2551,37 +2545,6 @@ function renderPag() {
   for (let i=s;i<=e;i++) add(i,i,i===curPage);
   if (e<tot){if(e<tot-1)add('…',curPage,false,true);add(tot,tot);}
   add('›', curPage+1, false, curPage===tot);
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  INVESTIMENTI
-// ═══════════════════════════════════════════════════════════════
-function renderInv() {
-  if (!allInv.length) { document.getElementById('inv-kpi').innerHTML='<p style="color:var(--muted);font-size:12px;padding:8px 0">Nessun dato nel foglio "Investimenti".</p>'; return; }
-  const cols=Object.keys(allInv[0]||{});
-  const numCols=cols.filter(c=>allInv.some(r=>typeof r[c]==='number'));
-  document.getElementById('inv-head').innerHTML=cols.map(c=>`<th>${c.toUpperCase()}</th>`).join('');
-  document.getElementById('inv-body').innerHTML=allInv.map(r=>`<tr>${cols.map(c=>{const v=r[c];return typeof v==='number'?`<td style="text-align:right">${eur(v)}</td>`:`<td>${v??'—'}</td>`;}).join('')}</tr>`).join('');
-  st('inv-cnt', allInv.length+' posizioni');
-  const labelCol=cols.find(c=>typeof allInv[0][c]==='string')||cols[0];
-  const valCol=numCols[numCols.length-1];
-  const typeCol=cols.find(c=>['tipo','classe','strumento','categoria','asset'].some(k=>c.toLowerCase().includes(k)));
-  if (valCol) {
-    const entries=allInv.filter(r=>r[valCol]>0);
-    const top10=[...entries].sort((a,b)=>b[valCol]-a[valCol]).slice(0,10);
-    mk('ch-inv-bar','bar',{labels:top10.map(r=>String(r[labelCol]||'').slice(0,20)),datasets:[{label:'Valore',data:top10.map(r=>r[valCol]),backgroundColor:pal(top10.length),borderRadius:5,borderSkipped:false}]},{scales:AX,plugins:{legend:{display:false}},indexAxis:'y'});
-    if (typeCol) {
-      const tM={};
-      entries.forEach(r=>{const t=String(r[typeCol]||'Altro');tM[t]=(tM[t]||0)+r[valCol];});
-      const ts=Object.entries(tM).sort((a,b)=>b[1]-a[1]);
-      mk('ch-inv-pie','doughnut',{labels:ts.map(t=>t[0]),datasets:[{data:ts.map(t=>t[1]),backgroundColor:pal(ts.length),borderColor:'#0e0f1a',borderWidth:3,hoverOffset:8}]},{cutout:'58%'});
-      const tot=ts.reduce((s,[,v])=>s+v,0);
-      document.getElementById('inv-kpi').innerHTML=`<div class="kpi"><div class="kpi-top"><div class="kpi-lbl">Valore totale</div><div class="kpi-ico">◆</div></div><div class="kpi-val cgo">${eur(tot)}</div><div class="kpi-sub">${entries.length} posizioni</div></div>${ts.slice(0,4).map(([t,v])=>`<div class="kpi"><div class="kpi-top"><div class="kpi-lbl">${t}</div></div><div class="kpi-val ca">${eur(v)}</div><div class="kpi-sub">${(v/tot*100).toFixed(1)}% del portafoglio</div></div>`).join('')}`;
-    } else {
-      const tot=entries.reduce((s,r)=>s+r[valCol],0);
-      document.getElementById('inv-kpi').innerHTML=`<div class="kpi"><div class="kpi-top"><div class="kpi-lbl">Valore totale</div><div class="kpi-ico">◆</div></div><div class="kpi-val cgo">${eur(tot)}</div><div class="kpi-sub">${entries.length} posizioni</div></div>`;
-    }
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════

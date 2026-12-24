@@ -1380,7 +1380,7 @@ async function gsLoad() {
       if (budData.rules     && Object.keys(budData.rules).length)      { userBudRules = budData.rules;     localStorage.setItem('bp_bud_rules', JSON.stringify(userBudRules)); }
     } catch(e) { console.warn('Regole GS non caricate:', e); }
 
-    dot('green'); stamp('GS sync OK · ' + rows.length + ' tx' + (pendingTx.length ? ' · ' + pendingTx.length + ' in attesa' : ''));
+    dot('green'); gsTxCount = rows.length; syncStamp();
     mergeAndRefresh();
     if (curSec === 'banche') renderBanks();
   } catch(e) {
@@ -2491,6 +2491,7 @@ async function writePending(idx) {
     const t = { ...pendingTx[idx], _pending: false, data: parseD(pendingTx[idx].dataStr || pendingTx[idx].data) };
     allTx.push(t);
     csvTx.push(t);
+    if (gsTxCount !== null) gsTxCount++;
     pendingTx.splice(idx, 1);
     savePending();
     if (btn) { btn.disabled = true; btn.textContent = '✓ Scritto'; btn.style.background='var(--border2)'; btn.style.color='var(--muted)'; }
@@ -2530,6 +2531,7 @@ async function writePendingByIds(ids) {
         const t = { ...p, _pending: false, data: parseD(p.dataStr || p.data) };
         allTx.push(t);
         csvTx.push(t);
+        if (gsTxCount !== null) gsTxCount++;
         done.add(p.id);
         if (rb) { rb.textContent = '✓ Scritto'; rb.style.background = 'var(--border2)'; rb.style.color = 'var(--muted)'; }
       } catch(e) {
@@ -3063,6 +3065,15 @@ function parseCSV(file) {
 // ── PENDING: salva/carica in localStorage ────────────────────
 function savePending() {
   localStorage.setItem('bp_pending', JSON.stringify(pendingTx));
+  syncStamp();
+}
+
+// Riga di stato in basso ("GS sync OK · N tx · M in attesa"): aggiornata a ogni
+// modifica delle pending, non solo al caricamento. gsTxCount = righe su GS (null finché non caricate).
+let gsTxCount = null;
+function syncStamp() {
+  if (gsTxCount === null) return;
+  stamp('GS sync OK · ' + gsTxCount + ' tx' + (pendingTx.length ? ' · ' + pendingTx.length + ' in attesa' : ''));
 }
 
 function clearPending() {

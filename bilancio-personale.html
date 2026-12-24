@@ -2512,16 +2512,30 @@ async function writePendingByIds(ids) {
   if (!toWrite.length) return;
   _writingPending = true;
   toast(`↑ Scrittura ${toWrite.length} transazioni...`, 'info');
+  // Avanzamento visibile: pulsanti dell'intestazione disabilitati con contatore,
+  // pulsante della singola riga in "..." mentre scrive e "✓ Scritto" quando ha finito.
+  const hdrBtns = [...document.querySelectorAll('td.pending-header button')];
+  hdrBtns.forEach(b => b.disabled = true);
+  const rowBtn = p => document.getElementById('btn-scrivi-' + pendingTx.indexOf(p));
   const done = new Set();
   try {
+    let n = 0;
     for (const p of toWrite) {
+      n++;
+      hdrBtns.forEach(b => b.textContent = `Scrittura ${n}/${toWrite.length}...`);
+      const rb = rowBtn(p);
+      if (rb) { rb.disabled = true; rb.textContent = '↑ ...'; }
       try {
         await gsFetch('write', { rows: [toGsRow(p)] });
         const t = { ...p, _pending: false, data: parseD(p.dataStr || p.data) };
         allTx.push(t);
         csvTx.push(t);
         done.add(p.id);
-      } catch(e) { console.warn('Errore scrittura:', e); }
+        if (rb) { rb.textContent = '✓ Scritto'; rb.style.background = 'var(--border2)'; rb.style.color = 'var(--muted)'; }
+      } catch(e) {
+        console.warn('Errore scrittura:', e);
+        if (rb) { rb.disabled = false; rb.textContent = '↑ Scrivi'; }
+      }
     }
   } finally {
     _writingPending = false;

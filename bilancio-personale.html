@@ -1974,7 +1974,9 @@ const LEG = {labels:{color:cssVar('--muted2'),font:{family:'Space Mono',size:10}
 function mk(id, type, data, opts={}) {
   if (CH[id]) { CH[id].destroy(); }
   const c = document.getElementById(id); if (!c) return;
-  CH[id] = new Chart(c, {type, data, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:LEG,tooltip:{callbacks:{label:ctx=>{if(typeof ctx.raw==='number')return ` ${ctx.dataset?.label||ctx.label}: ${eur(ctx.raw)}`;return ` ${ctx.dataset?.label||ctx.label}: ${ctx.raw}`;}}}},...opts}});
+  // plugins in merge: un grafico che passa solo la legenda mantiene il tooltip in euro
+  const TIP = {callbacks:{label:ctx=>{if(typeof ctx.raw==='number')return ` ${ctx.dataset?.label||ctx.label}: ${eur(ctx.raw)}`;return ` ${ctx.dataset?.label||ctx.label}: ${ctx.raw}`;}}};
+  CH[id] = new Chart(c, {type, data, options:{responsive:true,maintainAspectRatio:false,...opts,plugins:{legend:LEG,tooltip:TIP,...(opts.plugins||{})}}});
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3769,7 +3771,7 @@ async function saveInvSaldo(idx) {
   const resto = (r.noteRaw || '').replace(/^Saldo al \d{2}\/\d{2}\/\d{4}(\s*·\s*)?/, '').trim();
   // Conto automatico: il saldo inserito diventa il nuovo punto di partenza (alla data di oggi)
   const nota = MOV_RE.test(r.noteRaw || '')
-    ? r.noteRaw.replace(MOV_RE, (_, src) => `{movimenti: ${src}; dal ${dataIt}}`)
+    ? r.noteRaw.replace(MOV_RE, (_, src) => `Saldo verificato il ${dataIt} {movimenti: ${src}; dal ${dataIt}}`).replace(/^.*(Saldo verificato il)/, '$1')
     : 'Saldo al ' + dataIt + (resto ? ' · ' + resto : '');
   const row = { intestatario: r.intestatario, sede: r.sede, importo: v, anno: String(oggi.getFullYear()),
                 tipo: r.tipo, note: nota };

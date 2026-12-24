@@ -77,6 +77,13 @@ if (process.argv.includes('--dati')) {
         } else tot[cls] += imp;
         if (/\{piano:/i.test(r.note || '') && !PIANO.test(r.note)) E(`Patrimonio _idx ${r._idx}: tag {piano: …} scritto male, il mutuo non si aggiorna`);
         if (cls === 'Debiti' && !storico && !PIANO.test(r.note || '')) W(`Patrimonio _idx ${r._idx}: debito senza {piano: …}, non si aggiorna da solo`);
+        const MOV = /\{movimenti:\s*(\w+);\s*dal\s*(\d{2})\/(\d{2})\/(\d{4})\}/i;
+        if (/\{movimenti:/i.test(r.note || '')) {
+          const mm = MOV.exec(r.note);
+          if (!mm) E(`Patrimonio _idx ${r._idx}: tag {movimenti: …} scritto male, il saldo non si aggiorna`);
+          else if (!['mediolanum', 'postepay', 'csv'].includes(mm[1].toLowerCase())) W(`Patrimonio _idx ${r._idx}: fonte "${mm[1]}" sconosciuta nel tag {movimenti: …}`);
+          else I(`Patrimonio _idx ${r._idx}: saldo automatico ${mm[1]} dal ${mm[2]}/${mm[3]}/${mm[4]} (base ${imp})`);
+        }
       }
       const dupKey = {}; inv.forEach(r => { const k = [r.intestatario, r.tipo, r.importo, r.anno].join('|'); dupKey[k] = (dupKey[k] || 0) + 1; });
       Object.entries(dupKey).filter(([, n]) => n > 1).forEach(([k]) => W(`Patrimonio: voce duplicata ${k.split('|').slice(1, 2)} (${k.split('|')[3]})`));

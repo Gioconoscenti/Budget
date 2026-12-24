@@ -43,6 +43,8 @@ Sei il verificatore di **Bilancio Personale**, un'app costruita in un unico file
   - Una riga senza prefisso conta come Investimenti.
   - `"Storico - Classe - Voce"` indica la fotografia al 31/12 dell'anno in `anno`, ed è esclusa dai totali di oggi.
   - Per i Debiti con nota `{piano: rata X; tasso Y; giorno G; dal GG/MM/AAAA}` l'importo è il residuo a quella data e l'app scala da sola le rate.
+  - Per i conti con nota `{movimenti: fonte; dal GG/MM/AAAA}` (fonte = mediolanum o postepay) l'importo è il saldo a fine giornata di quella data. L'app ci somma tutti i movimenti di quella fonte successivi alla data, sia quelli su GS sia quelli in attesa (`applyMovSaldi`). Il pulsante ✎ sposta la data del tag a oggi.
+  - Il pulsante ✎ aggiorna il saldo con una sequenza `addInv` → `deleteInv(idx-1)`: prima aggiunge, poi cancella. L'ordine conta, perché la riga aggiunta va in fondo e non sposta l'indice di quella da eliminare.
 - **Campo Conto.** Contiene sia `Ordinario/Straordinario` (import CSV) sia `ordinario/straordinario` (Open Banking). Ogni confronto va fatto senza distinguere maiuscole e minuscole.
 - **Avvisi preesistenti, da non considerare nuovi** salvo modifiche in quelle zone:
   - L'id `ce-budget-list` non esiste nell'HTML statico.

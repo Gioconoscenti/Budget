@@ -3633,6 +3633,35 @@ function pianoResiduo(base, note, oggi = new Date()) {
   }
   return { residuo: r, rate: k, dal: `${m[4]}/${m[5]}/${m[6]}` };
 }
+// Conti con saldo automatico: nella nota "{movimenti: mediolanum; dal 20/12/2026}".
+// L'importo è il saldo a fine giornata della data indicata; l'app somma tutti i movimenti
+// di quella fonte (transazioni su GS + quelle in attesa di approvazione) successivi a quella data.
+const MOV_RE = /\{movimenti:\s*(\w+);\s*dal\s*(\d{2})\/(\d{2})\/(\d{4})\}/i;
+function movSaldo(base, note) {
+  const m = MOV_RE.exec(note || '');
+  if (!m) return null;
+  const src = m[1].toLowerCase(), dal = new Date(+m[4], +m[3] - 1, +m[2]);
+  const seen = new Set(); let delta = 0, n = 0;
+  const add = t => {
+    const d = t.data instanceof Date ? t.data : parseD(t.dataStr || t.data);
+    if (!d || isNaN(d) || d <= dal || String(t.source || '').toLowerCase() !== src) return;
+    const k = `${fmtD(d)}|${t.importo}|${t.descrizione}`;
+    if (seen.has(k)) return;
+    seen.add(k); delta += parseFloat(t.importo) || 0; n++;
+  };
+  allTx.forEach(add); pendingTx.forEach(add);
+  return { saldo: Math.round((base + delta) * 100) / 100, mov: n, delta, dal: `${m[2]}/${m[3]}/${m[4]}` };
+}
+// Ricalcola le voci con saldo automatico (va fatto a ogni render: le transazioni cambiano)
+function applyMovSaldi() {
+  invData.forEach(r => {
+    if (r.storico || !MOV_RE.test(r.noteRaw || '')) return;
+    const s = movSaldo(r.importoBase, r.noteRaw);
+    r.importo = s.saldo; r.autoMov = s;
+    const resto = r.noteRaw.replace(MOV_RE, '').trim();
+    r.note = (resto ? resto + ' · ' : '') + `saldo al ${s.dal} ${s.delta >= 0 ? '+' : '−'} ${eur(Math.abs(s.delta))} da ${s.mov} movimenti (automatico)`;
+  });
+}
 const mapInvRow = r => {
   const { classe, voce, storico } = parseInvTipo(r.tipo || '');
   const note = r.note || '';
@@ -3644,10 +3673,11 @@ const mapInvRow = r => {
   return {
     intestatario: r.intestatario || '',
     sede:         r.sede         || '',
-    importo,
+    importo, importoBase: importo,
     anno:         r.anno         || '',
     tipo:         r.tipo         || '',
     classe, voce, storico, auto,
+    noteRaw:      note,
     note:         auto ? (note.replace(PIANO_RE, '').trim() + ` · aggiornato in automatico (${auto.rate} rate pagate dal ${auto.dal})`).replace(/^ · /, '') : note,
     _idx:         parseInt(r._idx)
   };
@@ -3713,6 +3743,47 @@ async function addInvestimento() {
   }
 }
 
+// Aggiorna il saldo di una voce (conti, libretti, fondi…): il foglio GS non ha un'azione di
+// modifica, quindi si aggiunge la voce aggiornata e poi si elimina la vecchia. L'ordine conta:
+// l'aggiunta va in fondo e non sposta l'indice della riga da eliminare.
+function editInvSaldo(idx) {
+  const td = document.getElementById('inv-imp-' + idx);
+  const r = invData.find(x => x._idx === idx);
+  if (!td || !r || td.querySelector('input')) return;
+  td.innerHTML = `<input class="sbox" id="inv-edit-${idx}" type="number" step="0.01" min="0" value="${r.importo}" style="width:110px;text-align:right"
+      onkeydown="if(event.key==='Enter')saveInvSaldo(${idx});if(event.key==='Escape')renderInv()">
+    <button class="btn sm" style="padding:3px 8px;font-size:9px" onclick="saveInvSaldo(${idx})" aria-label="Salva saldo">✓</button>`;
+  const inp = document.getElementById('inv-edit-' + idx);
+  inp.focus(); inp.select();
+}
+
+async function saveInvSaldo(idx) {
+  const r = invData.find(x => x._idx === idx);
+  const inp = document.getElementById('inv-edit-' + idx);
+  if (!r || !inp) return;
+  const v = parseFloat(String(inp.value).replace(',', '.'));
+  if (!isFinite(v) || v < 0) { toast('Importo non valido', 'ko'); return; }
+  if (v === r.importo) { renderInv(); return; }
+  const oggi = new Date();
+  const dataIt = oggi.toLocaleDateString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const resto = (r.noteRaw || '').replace(/^Saldo al \d{2}\/\d{2}\/\d{4}(\s*·\s*)?/, '').trim();
+  // Conto automatico: il saldo inserito diventa il nuovo punto di partenza (alla data di oggi)
+  const nota = MOV_RE.test(r.noteRaw || '')
+    ? r.noteRaw.replace(MOV_RE, (_, src) => `{movimenti: ${src}; dal ${dataIt}}`)
+    : 'Saldo al ' + dataIt + (resto ? ' · ' + resto : '');
+  const row = { intestatario: r.intestatario, sede: r.sede, importo: v, anno: String(oggi.getFullYear()),
+                tipo: r.tipo, note: nota };
+  inp.disabled = true;
+  try {
+    await gsCall('addInv', { row });
+    await gsCall('deleteInv', { idx: idx - 1 });   // stessa correzione di deleteInvestimento
+    toast('✓ Saldo aggiornato', 'ok');
+  } catch(e) {
+    toast('Errore: ' + e.message, 'ko');
+  }
+  await loadInv();
+}
+
 async function deleteInvestimento(idx) {
   if (!confirm('Eliminare questa voce del patrimonio?')) return;
   try {
@@ -3728,6 +3799,7 @@ async function deleteInvestimento(idx) {
 
 function renderInv() {
   if (!invData.length) return;
+  applyMovSaldi();
   const cur = invData.filter(r => !r.storico);
 
   // ── TOTALI ────────────────────────────────────────────────────
@@ -3811,11 +3883,12 @@ function renderInv() {
       rows_html += `<tr style="border-bottom:1px solid var(--border2)">
         <td style="padding:7px 10px;padding-left:20px;color:var(--muted2)">${r.intestatario}</td>
         <td style="padding:7px 10px;text-align:center"><span class="badge">${r.sede}</span></td>
-        <td style="padding:7px 10px;text-align:right;color:${neg?'var(--red)':'var(--acc2)'};font-weight:600">${neg?'− ':''}${eur(r.importo)}</td>
+        <td id="inv-imp-${r._idx}" style="padding:7px 10px;text-align:right;color:${neg?'var(--red)':'var(--acc2)'};font-weight:600;white-space:nowrap">${neg?'− ':''}${eur(r.importo)}</td>
         <td style="padding:7px 10px;text-align:center;color:var(--muted2)">${r.anno}</td>
         <td style="padding:7px 10px"><span class="badge">${r.voce}</span></td>
         <td style="padding:7px 10px;color:var(--muted);font-size:9px">${r.note||'—'}</td>
-        <td style="padding:7px 10px;text-align:center">
+        <td style="padding:7px 10px;text-align:center;white-space:nowrap">
+          ${r.auto ? '' : `<button class="btn ghost sm" style="padding:3px 8px;font-size:9px" onclick="editInvSaldo(${r._idx})" title="Aggiorna saldo" aria-label="Aggiorna saldo">✎</button>`}
           <button class="btn danger sm" style="padding:3px 8px;font-size:9px" onclick="deleteInvestimento(${r._idx})" aria-label="Elimina voce">✕</button>
         </td>
       </tr>`;
